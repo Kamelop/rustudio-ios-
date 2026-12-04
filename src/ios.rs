@@ -7,6 +7,10 @@
 //! Metal.
 pub mod storage;
 
+#[global_allocator]
+static ALLOC: rustudio_core::profiler::alloc::CountingAlloc =
+    rustudio_core::profiler::alloc::CountingAlloc;
+
 /// C entry point used by the iOS application target.
 ///
 /// Must be called on the process main thread: winit's UIKit event loop and
