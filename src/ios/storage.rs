@@ -13,24 +13,25 @@ pub struct Picker {
     request: Request,
     kind: Kind,
     current: PathBuf,
-    selected: Option<PathBuf>,
+    selected: Vec<PathBuf>,
+    multi: bool,
     file_name: String,
     error: Option<String>,
 }
 
 impl Picker {
-    pub fn new(request: Request, kind: Kind) -> Self {
+    pub fn new(request: Request, kind: Kind, multi: bool) -> Self {
         let root = documents_dir();
         let current = request.directory.clone().filter(|p| p.is_dir()).unwrap_or_else(|| root.clone());
         let file_name = request.file_name.clone().unwrap_or_default();
-        Self { request, kind, current, selected: None, file_name, error: None }
+        Self { request, kind, current, selected: Vec::new(), multi, file_name, error: None }
     }
 
     /// Draws the picker and returns Some(None) on cancellation or Some(Some(path))
     /// after the user confirms a selection.
-    pub fn show(&mut self, ctx: &Context) -> Option<Option<PathBuf>> {
+    pub fn show(&mut self, ctx: &Context) -> Option<Option<Vec<PathBuf>>> {
         let mut open = true;
-        let mut answer = None;
+        let mut answer: Option<Option<Vec<PathBuf>>> = None;
         egui::Window::new(self.request.title.as_deref().unwrap_or(match self.kind {
             Kind::PickFile => "Open file",
             Kind::PickFolder => "Choose folder",
@@ -47,7 +48,7 @@ impl Picker {
                     if let Some(parent) = self.current.parent() {
                         if parent.starts_with(documents_dir()) {
                             self.current = parent.to_path_buf();
-                            self.selected = None;
+                            self.selected.clear();
                         }
                     }
                 }
@@ -64,21 +65,30 @@ impl Picker {
                             let is_dir = path.is_dir();
                             if !is_dir && !self.request.accepts(&path) { continue; }
                             let label = format!("{} {}", if is_dir { "▸" } else { " " }, entry.file_name().to_string_lossy());
-                            let selected = self.selected.as_ref() == Some(&path);
+                            let selected = self.selected.contains(&path);
                             let response = ui.selectable_label(selected, label);
                             if response.clicked() {
                                 if is_dir && self.kind != Kind::PickFolder {
                                     self.current = path;
-                                    self.selected = None;
+                                    self.selected.clear();
                                 } else {
-                                    self.selected = Some(path.clone());
+                                    if self.multi {
+                                        if let Some(index) = self.selected.iter().position(|item| item == &path) {
+                                            self.selected.remove(index);
+                                        } else {
+                                            self.selected.push(path.clone());
+                                        }
+                                    } else {
+                                        self.selected.clear();
+                                        self.selected.push(path.clone());
+                                    }
                                 }
                             }
                             // In folder mode, a single tap selects a folder
                             // and a double tap enters it, matching Files.
                             if is_dir && self.kind == Kind::PickFolder && response.double_clicked() {
                                 self.current = path;
-                                self.selected = None;
+                                self.selected.clear();
                             }
                         }
                     }
@@ -98,7 +108,7 @@ impl Picker {
             ui.horizontal(|ui| {
                 if ui.button("Cancel").clicked() { answer = Some(None); }
                 let can_confirm = match self.kind {
-                    Kind::PickFile => self.selected.as_ref().is_some_and(|p| p.is_file()),
+                    Kind::PickFile => !self.selected.is_empty(),
                     Kind::PickFolder => true,
                     Kind::SaveFile => !self.file_name.trim().is_empty(),
                 };
@@ -108,9 +118,9 @@ impl Picker {
                     Kind::SaveFile => "Save here",
                 })).clicked() {
                     let path = match self.kind {
-                        Kind::PickFile => self.selected.clone(),
-                        Kind::PickFolder => Some(self.selected.clone().filter(|p| p.is_dir()).unwrap_or_else(|| self.current.clone())),
-                        Kind::SaveFile => Some(self.current.join(self.file_name.trim())),
+                        Kind::PickFile => Some(self.selected.clone()),
+                        Kind::PickFolder => Some(vec![self.selected.iter().find(|p| p.is_dir()).cloned().unwrap_or_else(|| self.current.clone())]),
+                        Kind::SaveFile => Some(vec![self.current.join(self.file_name.trim())]),
                     };
                     answer = Some(path);
                 }
