@@ -27,7 +27,7 @@ impl Picker {
         Self { request, kind, current, selected: Vec::new(), multi, file_name, error: None }
     }
 
-    /// Draws the picker and returns Some(None) on cancellation or Some(Some(path))
+    /// Draws the picker and returns Some(None) on cancellation or Some(Some(paths))
     /// after the user confirms a selection.
     pub fn show(&mut self, ctx: &Context) -> Option<Option<Vec<PathBuf>>> {
         let mut open = true;
