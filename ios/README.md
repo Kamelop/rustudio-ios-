@@ -7,6 +7,8 @@ it is not a separate demo editor.
 
 Requirements: macOS, Xcode 27, Rust, the `aarch64-apple-ios` Rust target,
 XcodeGen, and an Apple development signing identity for device installation.
+The scene bridge requires iOS 26 or newer; the project is configured for the
+iOS 27 SDK and a minimum deployment target of iOS 26.
 
 ```sh
 rustup target add aarch64-apple-ios
@@ -23,9 +25,10 @@ Platform Swift package supplies the UIScene delegate needed by current iOS
 SDKs; the Rust entry point registers it before starting winit.
 
 The app's Documents directory is exposed in Files. The editor's iOS picker
-opens and saves files in that directory; copy Roblox place/model files there
-from Files before opening them. Settings, caches and recovery data remain in
-the app sandbox.
+supports filtered open, multi-file import, folder selection and save paths
+inside that directory. Settings, caches and recovery data remain in the
+app sandbox. The Xcode pre-build phase stages the device static library into
+`ios/rustlib/iphoneos` before linking.
 
 This Xcode target has not yet been compiled or device-tested in this
 environment. A signed IPA requires Xcode on macOS and a valid signing
