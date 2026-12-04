@@ -185,8 +185,8 @@ jobs:
           set -euo pipefail
           KEYCHAIN_PATH="$RUNNER_TEMP/rustudio-signing.keychain-db"
           KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
-          echo "$IOS_CERTIFICATE_BASE64" | base64 --decode > "$RUNNER_TEMP/ios-distribution.p12"
-          echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/ios-profile.mobileprovision"
+          echo "$IOS_CERTIFICATE_BASE64" | base64 -D > "$RUNNER_TEMP/ios-distribution.p12"
+          echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 -D > "$RUNNER_TEMP/ios-profile.mobileprovision"
 
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
@@ -281,7 +281,7 @@ jobs:
             -exportPath "$PWD/build/signed-export" \
             -exportOptionsPlist "$PWD/build/ExportOptions.plist" \
             2>&1 | tee build/export.log
-          IPA="$(find build/signed-export -maxdepth 1 -type f -name '*.ipa' -print -quit)"
+          IPA="$(find build/signed-export -type f -name '*.ipa' -print -quit)"
           test -n "$IPA"
           mkdir -p build/artifacts
           cp "$IPA" build/artifacts/Rustudio-signed.ipa
@@ -293,10 +293,10 @@ jobs:
           set -euo pipefail
           APP_DIR="$PWD/build/DerivedData/Build/Products/Release-iphoneos"
           APPS=()
-          while IFS= read -r app; do APPS+=("$app"); done < <(find "$APP_DIR" -maxdepth 1 -type d -name '*.app' -print)
+          while IFS= read -r app; do APPS+=("$app"); done < <(find "$APP_DIR" -type d -name '*.app' -prune -print)
           if [[ "${#APPS[@]}" -ne 1 ]]; then
             echo "::error::Expected exactly one built app in $APP_DIR; found ${#APPS[@]}"
-            find "$APP_DIR" -maxdepth 2 -print || true
+            find "$APP_DIR" -print || true
             exit 1
           fi
           APP="${APPS[0]}"
