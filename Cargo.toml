@@ -107,8 +107,8 @@ opt-level = 2
 inherits = "release"
 debug = "line-tables-only"
 
-# Desktop only: rfd 0.15 has no Android backend (its FileDialog traits
-# aren't implemented there). Android's picker is src/android/storage.rs.
+# Desktop only: rfd 0.15 has no Android or iOS backend. Android and iOS
+# provide their own sandbox-aware pickers under src/{android,ios}/storage.rs.
 [target.'cfg(all(not(target_os = "android"), not(target_os = "ios")))'.dependencies]
 eframe = { version = "0.36", default-features = false, features = ["wgpu", "wayland", "x11", "default_fonts", "links"] }
 winit = { version = "0.30", default-features = false, features = ["wayland", "x11"] }
