@@ -113,7 +113,7 @@ impl Picker {
                     Kind::SaveFile => {
                         let name = self.file_name.trim();
                         !name.is_empty() && name != "." && name != ".."
-                            && !name.contains('/') && !name.contains('\\\\')
+                            && !name.contains('/') && !name.contains('\\')
                     },
                 };
                 if ui.add_enabled(can_confirm, egui::Button::new(match self.kind {
