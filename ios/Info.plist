@@ -29,6 +29,8 @@
         <string>arm64</string>
         <string>metal</string>
     </array>
+    <key>UIApplicationSupportsIndirectInputEvents</key>
+    <true/>
     <key>UIRequiresFullScreen</key>
     <false/>
     <key>UILaunchScreen</key>
