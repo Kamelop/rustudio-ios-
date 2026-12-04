@@ -14,6 +14,10 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+    resources:
+      # rustudio-core::paths::resource("api-dump.json") resolves this from
+      # the app bundle beside the executable on iOS.
+      - path: ../api-dump.json
     dependencies:
       - package: BevyIOSToolkit
         product: Platform
