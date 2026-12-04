@@ -7,6 +7,10 @@
 //! Metal.
 pub mod storage;
 
+unsafe extern "C" {
+    fn platform_register_scene_delegate();
+}
+
 #[global_allocator]
 static ALLOC: rustudio_core::profiler::alloc::CountingAlloc =
     rustudio_core::profiler::alloc::CountingAlloc;
@@ -17,9 +21,9 @@ static ALLOC: rustudio_core::profiler::alloc::CountingAlloc =
 /// window creation are main-thread-only on iOS.
 #[unsafe(no_mangle)]
 pub extern "C" fn rustudio_ios_main() {
-    // winit 0.30 predates UIKit scene launch. Register the companion scene
+    // winit 0.30 predates UIKit scene launch. Retain our UIKit scene
     // delegate before UIApplication resolves UIApplicationSceneManifest.
-    bevy_ios_toolkit::platform::lifecycle::scene::register();
+    unsafe { platform_register_scene_delegate(); }
     rustudio_core::profiler::alloc::CountingAlloc::mark_installed();
     rustudio_core::profiler::set_build(option_env!("RUSTUDIO_GIT_SHA").unwrap_or(""));
     log::info!(
