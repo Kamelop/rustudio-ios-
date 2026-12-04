@@ -4,10 +4,13 @@ options:
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
-packages:
-  BevyIOSToolkit:
-    url: https://github.com/marmikshah/bevy_ios_toolkit
-    from: 0.9.1
+schemes:
+  Rustudio:
+    build:
+      targets:
+        Rustudio: all
+    archive:
+      config: Release
 targets:
   Rustudio:
     type: application
@@ -18,9 +21,6 @@ targets:
       # rustudio-core::paths::resource("api-dump.json") resolves this from
       # the app bundle beside the executable on iOS.
       - path: ../api-dump.json
-    dependencies:
-      - package: BevyIOSToolkit
-        product: Platform
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kamelop.rustudio
