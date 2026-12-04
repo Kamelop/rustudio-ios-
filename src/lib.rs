@@ -1275,7 +1275,9 @@ pub fn run() -> eframe::Result<()> {
         .with_inner_size(size)
         .with_icon(icon);
     // (--no-ui: any size, the view is the whole window)
-    if !harness.run.no_ui {
+    // iOS windows are sized by UIKit (including compact iPhone scenes);
+    // desktop's 900×560 minimum would prevent a phone-sized editor window.
+    if !harness.run.no_ui && !cfg!(target_os = "ios") {
         viewport = viewport.with_min_inner_size([900.0, 560.0]);
     }
     // A test run gets the size it asked for even on a smaller desktop
