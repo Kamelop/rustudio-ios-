@@ -1,0 +1,40 @@
+name: Rustudio
+options:
+  bundleIdPrefix: com.kamelop
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  BevyIOSToolkit:
+    url: https://github.com/marmikshah/bevy_ios_toolkit
+    from: 0.9.1
+targets:
+  Rustudio:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    dependencies:
+      - package: BevyIOSToolkit
+        product: Platform
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kamelop.rustudio
+        PRODUCT_NAME: Rustudio
+        INFOPLIST_FILE: Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: 5.0
+        IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        CODE_SIGN_STYLE: Automatic
+        LIBRARY_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../target/aarch64-apple-ios/release"
+        OTHER_LDFLAGS: "$(inherited) -lrustudio -framework UIKit -framework Foundation -framework Metal -framework QuartzCore -framework CoreGraphics -framework CoreText -framework CoreFoundation -framework Security -framework AVFoundation -framework AudioToolbox -framework GameController -lc++"
+    preBuildScripts:
+      - name: Build Rustudio engine for iOS device
+        script: |
+          set -euo pipefail
+          cd "$SRCROOT/.."
+          cargo build --lib --release --target aarch64-apple-ios
+        basedOnDependencyAnalysis: false
+        showEnvVars: false
