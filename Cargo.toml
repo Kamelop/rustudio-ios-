@@ -119,9 +119,6 @@ rfd = "0.15"
 # linked by Xcode as a static library through rustudio_ios_main().
 eframe = { version = "0.36", default-features = false, features = ["wgpu", "default_fonts", "links"] }
 winit = { version = "0.30", default-features = false }
-# winit 0.30 still uses UIApplicationMain. This small platform bridge adopts
-# UIScene and attaches winit's window on iOS 27 SDK builds.
-bevy_ios_toolkit = { version = "0.9.1", default-features = false, features = ["platform"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 # NativeActivity glue (android_main, the lifecycle, the soft keyboard) comes
