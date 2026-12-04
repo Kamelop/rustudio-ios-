@@ -299,124 +299,39 @@ jobs:
           set -euo pipefail
           APP_DIR="$PWD/build/DerivedData/Build/Products/Release-iphoneos"
           APPS=()
-          while IFS= read -r app; do APPS+=("$app"); done < <(find "$APP_DIR" -type d -name '*.app' -prune -print)
+          while IFS= read -r app; do
+            APPS+=("$app")
+          done < <(find "$APP_DIR" -type d -name '*.app' -prune -print)
+
           if [[ "${#APPS[@]}" -ne 1 ]]; then
             echo "::error::Expected exactly one built app in $APP_DIR; found ${#APPS[@]}"
             find "$APP_DIR" -print || true
             exit 1
           fi
+
           APP="${APPS[0]}"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
           APP_EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
           lipo -archs "$APP/$APP_EXECUTABLE" | grep -q 'arm64'
+
           mkdir -p build/ipa/Payload build/artifacts
           ditto "$APP" "build/ipa/Payload/$(basename "$APP")"
           IPA_PATH="$PWD/build/artifacts/Rustudio-unsigned.ipa"
           (cd build/ipa && /usr/bin/zip -qry "$IPA_PATH" Payload)
-          test -s build/artifacts/Rustudio-unsigned.ipa
-          unzip -t build/artifacts/Rustudio-unsigned.ipa
-          unzip -Z1 build/artifacts/Rustudio-unsigned.ipa | grep -E '^Payload/[^/]+\\.app/Info\\.plist
+          test -s "$IPA_PATH"
+          unzip -t "$IPA_PATH"
+          unzip -Z1 "$IPA_PATH" | grep -Eq '^Payload/[^/]+\.app/Info\.plist$'
+          echo "Unsigned IPA created: $IPA_PATH"
 
       - name: Validate signed IPA archive
         if: ${{ inputs.signing == 'signed' }}
         shell: bash
         run: |
           set -euo pipefail
-          test -s build/artifacts/Rustudio-signed.ipa
-          unzip -t build/artifacts/Rustudio-signed.ipa
-          unzip -Z1 build/artifacts/Rustudio-signed.ipa | grep -E '^Payload/[^/]+\\.app/Info\\.plist
-
-      - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Rustudio-${{ inputs.signing }}-IPA
-          path: build/artifacts/*.ipa
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
-
-      - name: Upload build diagnostics
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: Rustudio-iOS-build-logs
-          path: |
-            build/xcodebuild.log
-            build/export.log
-            build/ExportOptions.plist
-            build-project-list.json
-            xcode-sdks.txt
-          if-no-files-found: ignore
-          retention-days: 14
-
-          echo "Unsigned IPA created: build/artifacts/Rustudio-unsigned.ipa"
-
-      - name: Validate signed IPA archive
-        if: ${{ inputs.signing == 'signed' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s build/artifacts/Rustudio-signed.ipa
-          unzip -t build/artifacts/Rustudio-signed.ipa
-          echo "Signed IPA archive validated."
-
-      - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Rustudio-${{ inputs.signing }}-IPA
-          path: build/artifacts/*.ipa
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
-
-      - name: Upload build diagnostics
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: Rustudio-iOS-build-logs
-          path: |
-            build/xcodebuild.log
-            build/export.log
-            build/ExportOptions.plist
-            build-project-list.json
-            xcode-sdks.txt
-          if-no-files-found: ignore
-          retention-days: 14
-
-          echo "Signed IPA archive validated."
-
-      - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Rustudio-${{ inputs.signing }}-IPA
-          path: build/artifacts/*.ipa
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
-
-      - name: Upload build diagnostics
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: Rustudio-iOS-build-logs
-          path: |
-            build/xcodebuild.log
-            build/export.log
-            build/ExportOptions.plist
-            build-project-list.json
-            xcode-sdks.txt
-          if-no-files-found: ignore
-          retention-days: 14
-
-          echo "Unsigned IPA created: build/artifacts/Rustudio-unsigned.ipa"
-
-      - name: Validate signed IPA archive
-        if: ${{ inputs.signing == 'signed' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s build/artifacts/Rustudio-signed.ipa
-          unzip -t build/artifacts/Rustudio-signed.ipa
+          IPA_PATH="build/artifacts/Rustudio-signed.ipa"
+          test -s "$IPA_PATH"
+          unzip -t "$IPA_PATH"
+          unzip -Z1 "$IPA_PATH" | grep -Eq '^Payload/[^/]+\.app/Info\.plist$'
           echo "Signed IPA archive validated."
 
       - name: Upload IPA artifact
