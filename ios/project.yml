@@ -26,10 +26,13 @@ targets:
         SWIFT_VERSION: 5.0
         IPHONEOS_DEPLOYMENT_TARGET: "17.0"
         TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTED_PLATFORMS: iphoneos
+        SDKROOT: iphoneos
+        ARCHS: arm64
         SUPPORTS_MACCATALYST: NO
         CODE_SIGN_STYLE: Automatic
         LIBRARY_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../target/aarch64-apple-ios/release"
-        OTHER_LDFLAGS: "$(inherited) -lrustudio -framework UIKit -framework Foundation -framework Metal -framework QuartzCore -framework CoreGraphics -framework CoreText -framework CoreFoundation -framework Security -framework AVFoundation -framework AudioToolbox -framework GameController -lc++"
+        OTHER_LDFLAGS: "$(inherited) -lrustudio -framework UIKit -framework Foundation -framework Metal -framework QuartzCore -framework CoreGraphics -framework CoreText -framework CoreFoundation -framework Security -framework AVFoundation -framework AudioToolbox -framework CoreAudio -framework CoreMedia -framework CoreVideo -framework IOSurface -framework GameController -lc++"
     preBuildScripts:
       - name: Build Rustudio engine for iOS device
         script: |
