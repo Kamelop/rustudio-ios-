@@ -15,6 +15,10 @@
 //! can see); files from elsewhere arrive through "Open with" (the VIEW
 //! intent, `crate::android::storage::launch_file`).
 //!
+//! iOS: rfd has no UIKit backend. A sandbox-aware picker operates in the
+//! Files-shared Documents directory (`crate::ios::storage`), preserving the
+//! editor's existing path-based save/import contracts.
+//!
 //! Callers describe the dialog with a [`Request`], the same on every system.
 
 use std::path::PathBuf;
