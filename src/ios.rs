@@ -44,15 +44,8 @@ pub extern "C" fn rustudio_ios_main() {
         std::env::set_var("XDG_DATA_HOME", &library.join("Application Support"));
     }
 
-    rustudio_core::crash::install();
-    crate::studio_hooks::install();
-    rustudio_engine::runtime::luau_flags();
-    rustudio_render::matpack::init_from_env();
-    rustudio_core::studio_content::spawn_background_install_if_missing();
-    crate::studio_settings::init(true);
-    rustudio_core::rustudio_settings::init(true);
-    rustudio_core::profiler::load_saved_config();
-
+    // crate::run performs the shared editor initialization exactly once
+    // (diagnostics, crash hooks, Studio hooks/content, settings and Luau).
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(crate::run));
     match result {
         Ok(Ok(())) => log::info!("rustudio iOS editor exited"),
