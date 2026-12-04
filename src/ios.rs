@@ -13,6 +13,9 @@ pub mod storage;
 /// window creation are main-thread-only on iOS.
 #[unsafe(no_mangle)]
 pub extern "C" fn rustudio_ios_main() {
+    // winit 0.30 predates UIKit scene launch. Register the companion scene
+    // delegate before UIApplication resolves UIApplicationSceneManifest.
+    bevy_ios_toolkit::platform::lifecycle::scene::register();
     rustudio_core::profiler::alloc::CountingAlloc::mark_installed();
     rustudio_core::profiler::set_build(option_env!("RUSTUDIO_GIT_SHA").unwrap_or(""));
     log::info!(
