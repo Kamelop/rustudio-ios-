@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: rustudio-ios-ipa-\${{ github.ref }}
+  group: rustudio-ios-ipa-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -25,17 +25,17 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 180
     env:
-      IOS_SIGNING_MODE: \${{ inputs.signing }}
-      IOS_CERTIFICATE_BASE64: \${{ secrets.IOS_CERTIFICATE_BASE64 }}
-      IOS_CERTIFICATE_PASSWORD: \${{ secrets.IOS_CERTIFICATE_PASSWORD }}
-      IOS_PROVISIONING_PROFILE_BASE64: \${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
-      IOS_TEAM_ID: \${{ secrets.IOS_TEAM_ID }}
+      IOS_SIGNING_MODE: ${{ inputs.signing }}
+      IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+      IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+      IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+      IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.ref }}
+          ref: ${{ github.ref }}
 
       - name: Select and verify Xcode
         id: xcode
@@ -44,7 +44,19 @@ jobs:
           set -euo pipefail
           echo "Installed Xcode applications:"
           ls -ld /Applications/Xcode_*.app
-          XCODE_APP="$(ls -d /Applications/Xcode_[0-9]*.app 2>/dev/null | grep -Ev 'beta|rc' | sort -V | tail -n 1)"
+          XCODE_APP="$(python3 - <<'PY'
+          from pathlib import Path
+          import re
+          apps = []
+          for path in Path("/Applications").glob("Xcode_*.app"):
+              match = re.fullmatch(r"Xcode_(\d+(?:\.\d+)*)\.app", path.name)
+              if match:
+                  apps.append((tuple(int(part) for part in match.group(1).split(".")), str(path)))
+          if not apps:
+              raise SystemExit("No stable Xcode installation found")
+          print(max(apps)[1])
+          PY
+          )"
           if [[ -z "$XCODE_APP" ]]; then
             echo "::error::No stable Xcode installation found on this macOS runner."
             exit 1
@@ -145,15 +157,15 @@ jobs:
           set -euo pipefail
           xcodebuild -resolvePackageDependencies \
             -project ios/Rustudio.xcodeproj \
-            -scheme "\${{ steps.project.outputs.scheme }}"
+            -scheme "${{ steps.project.outputs.scheme }}"
 
       - name: Validate signing secrets
-        if: \${{ inputs.signing == 'signed' }}
+        if: ${{ inputs.signing == 'signed' }}
         shell: bash
         run: |
           set -euo pipefail
           for name in IOS_CERTIFICATE_BASE64 IOS_CERTIFICATE_PASSWORD IOS_PROVISIONING_PROFILE_BASE64 IOS_TEAM_ID; do
-            if [[ -z "\${!name}" ]]; then
+            if [[ -z "${!name}" ]]; then
               echo "::error::Signed mode requires the GitHub Actions secret $name."
               exit 1
             fi
@@ -161,7 +173,7 @@ jobs:
 
       - name: Install Apple distribution certificate and provisioning profile
         id: signing
-        if: \${{ inputs.signing == 'signed' }}
+        if: ${{ inputs.signing == 'signed' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -192,14 +204,14 @@ jobs:
           security find-identity -v -p codesigning "$KEYCHAIN_PATH"
 
       - name: Build unsigned device application
-        if: \${{ inputs.signing == 'unsigned' }}
+        if: ${{ inputs.signing == 'unsigned' }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p build
           xcodebuild \
             -project ios/Rustudio.xcodeproj \
-            -scheme "\${{ steps.project.outputs.scheme }}" \
+            -scheme "${{ steps.project.outputs.scheme }}" \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
@@ -208,14 +220,14 @@ jobs:
             build 2>&1 | tee build/xcodebuild.log
 
       - name: Archive signed device application
-        if: \${{ inputs.signing == 'signed' }}
+        if: ${{ inputs.signing == 'signed' }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p build
           xcodebuild \
             -project ios/Rustudio.xcodeproj \
-            -scheme "\${{ steps.project.outputs.scheme }}" \
+            -scheme "${{ steps.project.outputs.scheme }}" \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
@@ -225,15 +237,15 @@ jobs:
             CODE_SIGNING_ALLOWED=YES \
             CODE_SIGN_IDENTITY="Apple Distribution" \
             DEVELOPMENT_TEAM="$IOS_TEAM_ID" \
-            PROVISIONING_PROFILE_SPECIFIER="\${{ steps.signing.outputs.profile_name }}" \
+            PROVISIONING_PROFILE_SPECIFIER="${{ steps.signing.outputs.profile_name }}" \
             archive 2>&1 | tee build/xcodebuild.log
 
       - name: Export signed IPA
-        if: \${{ inputs.signing == 'signed' }}
+        if: ${{ inputs.signing == 'signed' }}
         shell: bash
         env:
-          APP_BUNDLE_ID: \${{ steps.project.outputs.bundle_id }}
-          PROFILE_NAME: \${{ steps.signing.outputs.profile_name }}
+          APP_BUNDLE_ID: ${{ steps.project.outputs.bundle_id }}
+          PROFILE_NAME: ${{ steps.signing.outputs.profile_name }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -262,28 +274,30 @@ jobs:
           cp "$IPA" build/artifacts/Rustudio-signed.ipa
 
       - name: Package unsigned device application as IPA
-        if: \${{ inputs.signing == 'unsigned' }}
+        if: ${{ inputs.signing == 'unsigned' }}
         shell: bash
         run: |
           set -euo pipefail
           APP_DIR="$PWD/build/DerivedData/Build/Products/Release-iphoneos"
-          mapfile -t APPS < <(find "$APP_DIR" -maxdepth 1 -type d -name '*.app' -print)
-          if [[ "\${#APPS[@]}" -ne 1 ]]; then
-            echo "::error::Expected exactly one built app in $APP_DIR; found \${#APPS[@]}"
+          APPS=()
+          while IFS= read -r app; do APPS+=("$app"); done < <(find "$APP_DIR" -maxdepth 1 -type d -name '*.app' -print)
+          if [[ "${#APPS[@]}" -ne 1 ]]; then
+            echo "::error::Expected exactly one built app in $APP_DIR; found ${#APPS[@]}"
             find "$APP_DIR" -maxdepth 2 -print || true
             exit 1
           fi
-          APP="\${APPS[0]}"
+          APP="${APPS[0]}"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
           mkdir -p build/ipa/Payload build/artifacts
           ditto "$APP" "build/ipa/Payload/$(basename "$APP")"
-          (cd build/ipa && /usr/bin/zip -qry "$OLDPWD/build/artifacts/Rustudio-unsigned.ipa" Payload)
+          IPA_PATH="$PWD/build/artifacts/Rustudio-unsigned.ipa"
+          (cd build/ipa && /usr/bin/zip -qry "$IPA_PATH" Payload)
           test -s build/artifacts/Rustudio-unsigned.ipa
           unzip -t build/artifacts/Rustudio-unsigned.ipa
           echo "Unsigned IPA created: build/artifacts/Rustudio-unsigned.ipa"
 
       - name: Validate signed IPA archive
-        if: \${{ inputs.signing == 'signed' }}
+        if: ${{ inputs.signing == 'signed' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -294,14 +308,14 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Rustudio-\${{ inputs.signing }}-IPA
+          name: Rustudio-${{ inputs.signing }}-IPA
           path: build/artifacts/*.ipa
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
 
       - name: Upload build diagnostics
-        if: \${{ always() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: Rustudio-iOS-build-logs
