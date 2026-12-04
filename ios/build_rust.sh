@@ -8,6 +8,7 @@ export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PA
 export IPHONEOS_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-26.0}"
 
 ROOT="$(cd "$PROJECT_DIR/.." && pwd)"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 cd "$ROOT"
 
 if [ "${PLATFORM_NAME:-iphoneos}" != "iphoneos" ]; then
@@ -25,5 +26,5 @@ fi
 
 DEST="$PROJECT_DIR/rustlib/iphoneos"
 mkdir -p "$DEST"
-cp -f "$ROOT/target/aarch64-apple-ios/$PROFILE/librustudio.a" "$DEST/librustudio.a"
+cp -f "$CARGO_TARGET_DIR/aarch64-apple-ios/$PROFILE/librustudio.a" "$DEST/librustudio.a"
 echo "build_rust.sh: staged $DEST/librustudio.a"
