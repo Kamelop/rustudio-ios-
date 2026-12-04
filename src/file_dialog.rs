@@ -255,7 +255,7 @@ impl Dialogs {
     #[cfg(target_os = "ios")]
     fn start_picker(&mut self, purpose: Purpose, request: Request, kind: Kind, multi: bool) -> bool {
         if self.pending.is_some() { return false; }
-        self.pending = Some((purpose, crate::ios::storage::Picker::new(request, kind), multi));
+        self.pending = Some((purpose, crate::ios::storage::Picker::new(request, kind, multi), multi));
         if let Some(ctx) = &self.ctx { ctx.request_repaint(); }
         true
     }
@@ -266,7 +266,8 @@ impl Dialogs {
         let (_, picker, multi) = self.pending.as_mut()?;
         if *multi { return None; }
         let done = picker.show(&ctx)?;
-        self.pending.take().map(|(purpose, _, _)| (purpose, done))
+        let path = done.and_then(|mut paths| if paths.is_empty() { None } else { Some(paths.remove(0)) });
+        self.pending.take().map(|(purpose, _, _)| (purpose, path))
     }
 
     #[cfg(target_os = "ios")]
@@ -275,7 +276,7 @@ impl Dialogs {
         let (_, picker, multi) = self.pending.as_mut()?;
         if !*multi { return None; }
         let done = picker.show(&ctx)?;
-        self.pending.take().map(|(purpose, _, _)| (purpose, done.into_iter().collect()))
+        self.pending.take().map(|(purpose, _, _)| (purpose, done.unwrap_or_default()))
     }
 
     /// Opens rustudio's own picker; false while another is open.
