@@ -110,7 +110,11 @@ impl Picker {
                 let can_confirm = match self.kind {
                     Kind::PickFile => !self.selected.is_empty(),
                     Kind::PickFolder => true,
-                    Kind::SaveFile => !self.file_name.trim().is_empty(),
+                    Kind::SaveFile => {
+                        let name = self.file_name.trim();
+                        !name.is_empty() && name != "." && name != ".."
+                            && !name.contains('/') && !name.contains('\\\\')
+                    },
                 };
                 if ui.add_enabled(can_confirm, egui::Button::new(match self.kind {
                     Kind::PickFile => "Open",
