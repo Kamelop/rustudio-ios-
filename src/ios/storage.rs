@@ -65,13 +65,20 @@ impl Picker {
                             if !is_dir && !self.request.accepts(&path) { continue; }
                             let label = format!("{} {}", if is_dir { "▸" } else { " " }, entry.file_name().to_string_lossy());
                             let selected = self.selected.as_ref() == Some(&path);
-                            if ui.selectable_label(selected, label).clicked() {
+                            let response = ui.selectable_label(selected, label);
+                            if response.clicked() {
                                 if is_dir && self.kind != Kind::PickFolder {
                                     self.current = path;
                                     self.selected = None;
                                 } else {
-                                    self.selected = Some(path);
+                                    self.selected = Some(path.clone());
                                 }
+                            }
+                            // In folder mode, a single tap selects a folder
+                            // and a double tap enters it, matching Files.
+                            if is_dir && self.kind == Kind::PickFolder && response.double_clicked() {
+                                self.current = path;
+                                self.selected = None;
                             }
                         }
                     }
