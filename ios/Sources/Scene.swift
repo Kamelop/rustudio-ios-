@@ -88,6 +88,28 @@ public func rustudio_ios_get_safe_area_insets(
         right.pointee = Float(insets.right)
     }
 }
+
+/// Origin of winit's content view in its UIWindow coordinate system.
+/// winit reports UITouch locations in window coordinates, while egui lays
+/// out the surface in the content view's local coordinates.
+@_cdecl("rustudio_ios_get_content_view_origin")
+public func rustudio_ios_get_content_view_origin(
+    _ x: UnsafeMutablePointer<Float>,
+    _ y: UnsafeMutablePointer<Float>
+) {
+    MainActor.assumeIsolated {
+        guard let window = RustudioSceneConnection.window,
+              let view = window.rootViewController?.view else {
+            x.pointee = 0
+            y.pointee = 0
+            return
+        }
+        let origin = view.convert(.zero, to: window)
+        x.pointee = Float(origin.x)
+        y.pointee = Float(origin.y)
+    }
+}
+
 #else
 @_cdecl("platform_register_scene_delegate")
 public func platform_register_scene_delegate() {}
