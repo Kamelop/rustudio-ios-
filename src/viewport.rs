@@ -785,9 +785,12 @@ impl Editor {
             // (its own thumbstick and jump button, its GUIs' touch events:
             // play_game.rs "Fingers in Play"); the in-game menu is egui's.
             let menu_open = self.game.play.as_ref().is_some_and(|s| s.game.menu_open);
+            // Native game touches are needed for Roblox's PlayerModule,
+            // jump, camera and ScreenGui input on iOS as well as Android.
+            // on_view checks the exact viewport layer, so docked Studio panels
+            // that share Background order still retain their own touches.
             let game = driving
                 && !menu_open
-                && !cfg!(target_os = "ios")
                 && rustudio_engine::touch_input::game_touch();
             // The open menu covers the view: no stick or jump button under
             // it, and its fingers are the chrome's (a finger that moves
@@ -803,6 +806,7 @@ impl Editor {
             let ui = Vec::with_capacity(if game { 8 } else { 0 });
             self.game.fingers.zones = rustudio_engine::touch_input::Zones {
                 viewport: if menu_open { egui::Rect::NOTHING } else { visible },
+                viewport_layer: Some(ui.layer_id()),
                 playing: driving,
                 game,
                 ui,
