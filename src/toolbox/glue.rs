@@ -976,12 +976,12 @@ impl Editor {
                         let name = rbx_dom_weak::ustr(key);
                         let new = match i.properties.get(&name) {
                             Some(Variant::CFrame(cf)) if key != "CFrame" || part => {
-                                let mut cf = *cf;
+                                let mut cf = cf;
                                 cf.position = rbx_dom_weak::types::Vector3::new(cf.position.x + delta.x, cf.position.y + delta.y, cf.position.z + delta.z);
                                 Variant::CFrame(cf)
                             }
                             Some(Variant::OptionalCFrame(Some(cf))) => {
-                                let mut cf = *cf;
+                                let mut cf = cf;
                                 cf.position = rbx_dom_weak::types::Vector3::new(cf.position.x + delta.x, cf.position.y + delta.y, cf.position.z + delta.z);
                                 Variant::OptionalCFrame(Some(cf))
                             }
