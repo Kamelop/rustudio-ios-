@@ -150,11 +150,11 @@ impl<'a> Matchmaker<'a> {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn post(&self, url: &str, body: &str) -> Result<(u16, String)> {
-        self.post_timeout(url, body, rustudio_core::time::Duration::from_secs(10))
+        self.post_timeout(url, body, std::time::Duration::from_secs(10))
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn post_timeout(&self, url: &str, body: &str, timeout: rustudio_core::time::Duration) -> Result<(u16, String)> {
+    fn post_timeout(&self, url: &str, body: &str, timeout: std::time::Duration) -> Result<(u16, String)> {
         let uid = self.session.profile.id.to_string();
         Ok(self.session.post_csrf_with_timeout(
             url,
@@ -231,8 +231,8 @@ impl<'a> Matchmaker<'a> {
         budget: PollBudget,
         progress: &mut dyn FnMut(u32, &str),
     ) -> Result<JoinResult> {
-        let started = rustudio_core::time::Instant::now();
-        let total = rustudio_core::time::Duration::from_secs(90);
+        let started = std::time::Instant::now();
+        let total = std::time::Duration::from_secs(90);
         self.can_collaborate(universe_id)?;
         let attempt_id = new_attempt_id();
         let body = TeamCreateRequest::new(place_id, attempt_id.clone()).to_json();
@@ -245,12 +245,12 @@ impl<'a> Matchmaker<'a> {
             let remaining = total.saturating_sub(started.elapsed());
             if remaining.is_zero() { break; }
             let reply = self.post_timeout(GAMEJOIN_TEAM_CREATE, &body,
-                remaining.min(rustudio_core::time::Duration::from_secs(10)));
+                remaining.min(std::time::Duration::from_secs(10)));
             let (status, text) = match reply {
                 Ok((status, _)) if retryable_http(status) => {
                     last = format!("Temporary server error (HTTP {status}); retrying");
                     progress(attempt + 1, &last);
-                    std::thread::sleep(rustudio_core::time::Duration::from_millis(budget.delay_ms)
+                    std::thread::sleep(std::time::Duration::from_millis(budget.delay_ms)
                         .min(total.saturating_sub(started.elapsed())));
                     continue;
                 }
@@ -258,7 +258,7 @@ impl<'a> Matchmaker<'a> {
                 Err(_) => {
                     last = "Request timed out or connection failed; retrying".into();
                     progress(attempt + 1, &last);
-                    std::thread::sleep(rustudio_core::time::Duration::from_millis(budget.delay_ms)
+                    std::thread::sleep(std::time::Duration::from_millis(budget.delay_ms)
                         .min(total.saturating_sub(started.elapsed())));
                     continue;
                 }
@@ -283,7 +283,7 @@ impl<'a> Matchmaker<'a> {
                 )));
             }
             last = resp.message.unwrap_or_default();
-            std::thread::sleep(rustudio_core::time::Duration::from_millis(budget.delay_ms)
+            std::thread::sleep(std::time::Duration::from_millis(budget.delay_ms)
                 .min(total.saturating_sub(started.elapsed())));
         }
         if !last.is_empty() {
@@ -349,8 +349,8 @@ impl<'a> Matchmaker<'a> {
         progress: &mut dyn FnMut(u32, &str),
     ) -> Result<JoinResult> {
         use std::sync::atomic::Ordering;
-        let started = rustudio_core::time::Instant::now();
-        let total = rustudio_core::time::Duration::from_secs(90);
+        let started = std::time::Instant::now();
+        let total = std::time::Duration::from_secs(90);
         self.can_collaborate_async(universe_id).await?;
         if cancel.load(Ordering::Acquire) {
             return Err(NetError::Other("Cancelled".into()));
@@ -373,7 +373,7 @@ impl<'a> Matchmaker<'a> {
                 Ok((status, _)) if retryable_http(status) => {
                     last = format!("Temporary server error (HTTP {status}); retrying");
                     progress(attempt + 1, &last);
-                    let wait = rustudio_core::time::Duration::from_millis(budget.delay_ms)
+                    let wait = std::time::Duration::from_millis(budget.delay_ms)
                         .min(total.saturating_sub(started.elapsed()));
                     rustudio_account::web::web_http::sleep_ms(wait.as_millis() as u32).await;
                     continue;
@@ -382,7 +382,7 @@ impl<'a> Matchmaker<'a> {
                 Err(_) => {
                     last = "Request timed out or connection failed; retrying".into();
                     progress(attempt + 1, &last);
-                    let wait = rustudio_core::time::Duration::from_millis(budget.delay_ms)
+                    let wait = std::time::Duration::from_millis(budget.delay_ms)
                         .min(total.saturating_sub(started.elapsed()));
                     rustudio_account::web::web_http::sleep_ms(wait.as_millis() as u32).await;
                     continue;
@@ -414,7 +414,7 @@ impl<'a> Matchmaker<'a> {
                 )));
             }
             last = resp.message.unwrap_or_default();
-            let wait = rustudio_core::time::Duration::from_millis(budget.delay_ms)
+            let wait = std::time::Duration::from_millis(budget.delay_ms)
                 .min(total.saturating_sub(started.elapsed()));
             rustudio_account::web::web_http::sleep_ms(wait.as_millis() as u32).await;
         }
@@ -430,7 +430,7 @@ pub(crate) fn retryable_http(status: u16) -> bool {
 pub(crate) fn new_attempt_id() -> String {
     // A v4-looking id from the system clock and address entropy. The server
     // only needs it unique per attempt; it is not a credential.
-    use rustudio_core::time::{SystemTime, UNIX_EPOCH};
+    use std::time::{SystemTime, UNIX_EPOCH};
     let n = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
