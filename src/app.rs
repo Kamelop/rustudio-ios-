@@ -4154,35 +4154,4 @@ fn set_starter_gui_shown_in(doc: &mut Document, shown: bool) {
 /// 178.99997 in f32: truncating took row 178, the editor's frame (shots were
 /// a pixel low), and plain inward rounding lost a row at the other edge.
 /// `(x0, y0, w, h)`, clipped to `size`.
-pub fn view_pixels(r: egui::Rect, ppp: f32, size: [usize; 2]) -> (usize, usize, usize, usize) {
-    const EPS: f32 = 0.01;
-    let start = |v: f32, n: usize| (((v * ppp) - EPS).ceil().max(0.0) as usize).min(n);
-    let end = |v: f32, n: usize| (((v * ppp) + EPS).floor().max(0.0) as usize).min(n);
-    let (x0, y0) = (start(r.min.x, size[0]), start(r.min.y, size[1]));
-    let (x1, y1) = (end(r.max.x, size[0]), end(r.max.y, size[1]));
-    (x0, y0, x1.saturating_sub(x0), y1.saturating_sub(y0))
-}
 
-/// RUSTUDIO_FRAME_GRID=HZ (tests only): a frame's time snapped to whole
-/// periods of a HZ display, the remainder carried, as a vsynced monitor
-/// hands frames out. Headless runs pace frames with a timer that drifts
-/// against the 240 Hz world clock; the drift changes on which tick a frame
-/// starts (and with it where the Humanoid's 2-tick solves fall) at random
-/// from run to run. Without the variable: `dt` as it is.
-fn frame_grid(dt: f32) -> f32 {
-    use std::sync::{Mutex, OnceLock};
-    static HZ: OnceLock<Option<f32>> = OnceLock::new();
-    static OWED: Mutex<f32> = Mutex::new(0.0);
-    let Some(hz) = *HZ.get_or_init(|| std::env::var("RUSTUDIO_FRAME_GRID").ok().and_then(|v| v.parse::<f32>().ok()).filter(|h| *h > 0.0))
-    else {
-        return dt;
-    };
-    let mut owed = OWED.lock().unwrap();
-    *owed += dt;
-    let n = (*owed * hz).round().max(1.0);
-    // (a frame shorter than a period still gets one: a headless pacer runs
-    // such frames to catch up, a display never does. No more than a quarter
-    // period of that is held against the frames that follow.)
-    *owed = (*owed - n / hz).max(-0.25 / hz);
-    n / hz
-}
