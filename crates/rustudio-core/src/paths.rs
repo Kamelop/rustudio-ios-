@@ -36,7 +36,9 @@ fn xdg(var: &str, fallback: &str) -> PathBuf {
 pub fn data() -> PathBuf {
     #[cfg(target_os = "android")]
     return crate::android_dirs::data_dir();
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+    #[cfg(target_os = "ios")]
+    return home().join("Library/Application Support");
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
     return home().join(".local/share");
     #[cfg(not(all(unix, not(target_os = "macos"))))]
     return dirs::data_local_dir().unwrap_or_else(home);
@@ -46,7 +48,9 @@ pub fn data() -> PathBuf {
 pub fn config() -> PathBuf {
     #[cfg(target_os = "android")]
     return crate::android_dirs::config_dir();
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+    #[cfg(target_os = "ios")]
+    return home().join("Library/Application Support");
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
     return xdg("XDG_CONFIG_HOME", ".config");
     #[cfg(not(all(unix, not(target_os = "macos"))))]
     return dirs::config_dir().unwrap_or_else(home);
@@ -56,7 +60,9 @@ pub fn config() -> PathBuf {
 pub fn state() -> PathBuf {
     #[cfg(target_os = "android")]
     return crate::android_dirs::state_dir();
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+    #[cfg(target_os = "ios")]
+    return home().join("Library/Application Support");
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
     return xdg("XDG_STATE_HOME", ".local/state");
     #[cfg(not(all(unix, not(target_os = "macos"))))]
     return dirs::data_local_dir().unwrap_or_else(home);
@@ -66,7 +72,9 @@ pub fn state() -> PathBuf {
 pub fn cache() -> PathBuf {
     #[cfg(target_os = "android")]
     return crate::android_dirs::cache_dir();
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+    #[cfg(target_os = "ios")]
+    return home().join("Library/Caches");
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
     return xdg("XDG_CACHE_HOME", ".cache");
     #[cfg(not(all(unix, not(target_os = "macos"))))]
     return dirs::cache_dir().unwrap_or_else(std::env::temp_dir);
@@ -76,7 +84,9 @@ pub fn cache() -> PathBuf {
 pub fn pictures() -> PathBuf {
     #[cfg(target_os = "android")]
     return crate::android_dirs::pictures_dir();
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+    #[cfg(target_os = "ios")]
+    return home().join("Documents");
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
     return home().join("Pictures");
     #[cfg(not(all(unix, not(target_os = "macos"))))]
     return dirs::picture_dir().unwrap_or_else(|| home().join("Pictures"));
@@ -151,7 +161,10 @@ mod tests {
             assert_eq!(config(), lib.join("Application Support"));
             assert_eq!(state(), lib.join("Application Support"));
             assert_eq!(cache(), lib.join("Caches"));
-        } else if cfg!(all(unix, not(target_os = "android"))) {
+        } else if cfg!(target_os = "ios") {
+            assert_eq!(data(), home().join("Library/Application Support"));
+            assert_eq!(cache(), home().join("Library/Caches"));
+        } else if cfg!(all(unix, not(any(target_os = "macos", target_os = "android")))) {
             assert_eq!(data(), home().join(".local/share"));
         }
     }
