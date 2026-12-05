@@ -965,11 +965,11 @@ unsafe fn fast_namecall(
                         rustudio_core::bench::api_timed("call", name, || {
                             let w = lua.app_data_ref::<World>()?;
                             let class = w.d().class_of(r)?;
-                            if !traversal_routes(class).is_a {
+                            if !traversal_routes(class.as_str().into()).is_a {
                                 return None;
                             }
                             rustudio_core::telemetry::touch(class.as_str(), name);
-                            Some(is_a(class, base, base_atom))
+                            Some(is_a(class.as_str().into(), base, base_atom))
                         })
                     }));
                     match result {
