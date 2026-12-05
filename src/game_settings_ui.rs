@@ -832,7 +832,8 @@ impl Editor {
         let tx = self.game_settings.tx.clone();
         std::thread::spawn(move || {
             let Some(a) = api() else { return };
-            if let Ok(bytes) = a.fetch_asset_thumbnail_bytes(asset_id, size) {
+            let fetched: Result<Vec<u8>, _> = a.fetch_asset_thumbnail_bytes(asset_id, size);
+            if let Ok(bytes) = fetched {
                 if let Some(image) = decode_color_image(&bytes) {
                     let _ = tx.send(WorkerMsg::ImageLoaded { asset_id, image });
                 }
