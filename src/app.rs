@@ -2607,6 +2607,15 @@ impl eframe::App for RustudioApp {
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         #[cfg(target_os = "ios")]
         crate::ios::safe_area::before_frame(raw);
+        // The same editor touch layer is used on iOS and Android. The
+        // Start Page stays plain egui; the editor and Play view get the
+        // mobile scroll, drag, camera, and game-touch handling.
+        #[cfg(target_os = "ios")]
+        {
+            let start_page = self.ed.start.visible && self.ed.game.doc.id == self.ed.start.doc_id;
+            self.ed.game.fingers.set_enabled(!start_page, raw);
+            self.ed.game.fingers.filter(ctx, raw, self.ed.game.frame_no);
+        }
         // Fingers: scroll / tap / hold, before egui sees them; a
         // paste brings the system clipboard's text.
         #[cfg(target_os = "android")]

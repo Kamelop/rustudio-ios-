@@ -27,7 +27,7 @@
 //!   keys down, which the character and UserInputService already follow.
 //!   That is the fallback for a game run without touch identity
 //!   (`RUSTUDIO_TOUCH=0`). With it ([`Zones::game`], the default on
-//!   Android), the fingers that land on the game view are the game's:
+//!   Android and iOS), the fingers that land on the game view are the game's:
 //!   they go out as they came through [`Touch::take_game_events`] — one
 //!   `UserInputType.Touch` InputObject each, for the game's GUIs, its
 //!   scripts, and Roblox's own thumbstick and jump button (the
@@ -780,9 +780,9 @@ impl Touch {
 }
 
 /// Whether the game gets the fingers (touch identity: the module doc,
-/// src/play_game.rs "Fingers in Play"): on Android unless `RUSTUDIO_TOUCH=0`,
-/// elsewhere with `RUSTUDIO_TOUCH=1` (a touch-screen laptop; the game then
-/// reports UserInputService.TouchEnabled and PreferredInput Touch too).
+/// src/play_game.rs "Fingers in Play"): on Android and iOS unless
+/// `RUSTUDIO_TOUCH=0`, elsewhere with `RUSTUDIO_TOUCH=1` (a touch-screen
+/// laptop; the game then reports UserInputService.TouchEnabled and PreferredInput Touch too).
 pub fn game_touch() -> bool {
     #[cfg(test)]
     if let Some(v) = TEST_GAME_TOUCH.with(|c| c.get()) {
@@ -792,7 +792,7 @@ pub fn game_touch() -> bool {
     *ON.get_or_init(|| match std::env::var("RUSTUDIO_TOUCH").as_deref() {
         Ok("0") | Ok("off") | Ok("false") => false,
         Ok("1") | Ok("on") | Ok("true") => true,
-        _ => cfg!(target_os = "android"),
+        _ => cfg!(any(target_os = "android", target_os = "ios")),
     })
 }
 
