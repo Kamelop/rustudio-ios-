@@ -29,7 +29,8 @@ impl Editor {
     pub fn suite_items(&self) -> Vec<crate::plugin_store::ui::SuiteItem> {
         use crate::plugin_store::ui::{SuiteItem, SuiteItemKind};
         let mut out = Vec::new();
-        for (id, name, path, enabled, errors) in self.plugins.bundled_suite_entries() {
+        let bundled: Vec<(String, String, PathBuf, bool, Vec<String>)> = self.plugins.bundled_suite_entries();
+        for (id, name, path, enabled, errors) in bundled {
             let pretty = pretty_bundled_name(&name);
             let desc = bundled_suite_description(&id, &path);
             out.push(SuiteItem {
