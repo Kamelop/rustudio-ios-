@@ -1128,14 +1128,22 @@ impl<Tab> DockArea<'_, Tab> {
         let x_spacing = 8.0;
         let text_width = galley.size().x + 2.0 * x_spacing;
         let close_button_size = if show_close_button {
-            Style::TAB_CLOSE_BUTTON_SIZE.min(style.tab_bar.height)
+            if cfg!(target_os = "ios") {
+                36.0
+            } else {
+                Style::TAB_CLOSE_BUTTON_SIZE.min(style.tab_bar.height)
+            }
         } else {
             0.0
         };
 
         // rustudio: the pop-out button sits just left of the close button.
         let pop_button_size = if pop_out.is_some() {
-            Style::TAB_CLOSE_BUTTON_SIZE.min(style.tab_bar.height) * 0.85
+            if cfg!(target_os = "ios") {
+                32.0
+            } else {
+                Style::TAB_CLOSE_BUTTON_SIZE.min(style.tab_bar.height) * 0.85
+            }
         } else {
             0.0
         };
