@@ -211,7 +211,7 @@ pub fn mouse_input_object(
                 "End"
             },
         ),
-        ("KeyCode", "KeyCode", "Unknown"),
+        ("KeyCode", "KeyCode", "None"),
     ] {
         if let Some(k) = LEnumItem::from_name(en, item) {
             t.set(prop, crate::ltypes::enum_value(lua, k)?)?;
