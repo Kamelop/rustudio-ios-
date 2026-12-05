@@ -785,10 +785,12 @@ impl Editor {
             // (its own thumbstick and jump button, its GUIs' touch events:
             // play_game.rs "Fingers in Play"); the in-game menu is egui's.
             let menu_open = self.game.play.as_ref().is_some_and(|s| s.game.menu_open);
-            let game = driving
-                && !menu_open
-                && !cfg!(target_os = "ios")
-                && rustudio_engine::touch_input::game_touch();
+            // Native iOS touch events must reach the game's PlayerModule
+            // just as they do on Android. The PlayerModule owns the mobile
+            // thumbstick, jump button, ScreenGui input and touch camera;
+            // routing these fingers through the editor fallback leaves its
+            // on-screen controls visible but unable to receive their touches.
+            let game = driving && !menu_open && rustudio_engine::touch_input::game_touch();
             // The open menu covers the view: no stick or jump button under
             // it, and its fingers are the chrome's (a finger that moves
             // scrolls its page, as a ScrollingFrame; a tap clicks), not the
