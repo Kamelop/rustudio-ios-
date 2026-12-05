@@ -1306,7 +1306,7 @@ impl Editor {
                 te.request_focus();
             }
             if te.lost_focus() {
-                let name = if escape { e.name().to_string() } else { text.clone() };
+                let name = if escape { e.name().to_string() } else { text.as_str().to_owned() };
                 todo.push(Do::TemplateRename(k, name));
             }
         }
