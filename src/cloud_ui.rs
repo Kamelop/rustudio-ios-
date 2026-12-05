@@ -1073,9 +1073,10 @@ impl Editor {
         });}
         if action==1 {
             let live=self.cloud.live.as_mut().unwrap();
-            let result=live.drafts.commit_text(id,conflict).and_then(|text| {
+            let committed: Result<String, String> = live.drafts.commit_text(id, conflict);
+            let result: Result<bool, String> = committed.and_then(|text: String| {
                 let inst=self.game.doc.dom.get_by_ref(reference).ok_or("The script was removed")?;
-                let guid=inst.properties.get(&"ScriptGuid".into()).and_then(|v| if let rbx_types::Variant::String(g)=v {Some(g.to_string())} else {None});
+                let guid: Option<String> = inst.properties.get(&"ScriptGuid".into()).and_then(|v| if let rbx_types::Variant::String(g)=v {Some(g.as_str().to_owned())} else {None});
                 if let (Some(service),Some(guid))=(live.script_service,guid) {
                     if !live.script_configuration_sent {
                         live.session.send_event(service,"LiveScriptingService".into(),"LiveEditingClientConfiguration".into(),vec![rustudio_net::scripts::client_configuration()]).map_err(|e|e.to_string())?;
