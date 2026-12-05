@@ -2,6 +2,8 @@
 use egui::epaint::MarginF32;
 
 unsafe extern "C" {
+    fn rustudio_ios_get_content_view_origin(x: *mut f32, y: *mut f32);
+
     fn rustudio_ios_get_safe_area_insets(
         top: *mut f32,
         left: *mut f32,
