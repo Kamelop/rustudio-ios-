@@ -530,7 +530,7 @@ impl Editor {
                 cat.rows.retain(|row| match row {
                     Row::Prop(n, _) => {
                         matches!(n.as_str(), "Name" | "ClassName" | "Parent" | "Archivable" | "UniqueId")
-                            || classes.iter().all(|c| has_prop(c, n))
+                            || classes.iter().all(|c| has_prop(c, &n))
                     }
                     Row::Frame(_, _) => classes.iter().all(|c| doc::is_a(c, frame_kind)),
                 });
