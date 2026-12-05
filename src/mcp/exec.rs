@@ -444,7 +444,7 @@ impl Editor {
         let class = self.game.doc.class_of(r).ok_or("gone")?.to_string();
         let empty = serde_json::Map::new();
         let props = a.get("properties").and_then(|p| p.as_object()).unwrap_or(&empty);
-        let (mut sets, rename) = Self::mcp_resolve_props(&class, props)?;
+        let (mut sets, rename): (Vec<(String, Variant)>, Option<String>) = Self::mcp_resolve_props(&class, props)?;
         if let Some(attrs) = a.get("attributes").and_then(|p| p.as_object()) {
             let mut cur = match self.game.doc.prop(r, "Attributes") {
                 Some(Variant::Attributes(at)) => at,
