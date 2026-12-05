@@ -382,7 +382,7 @@ impl Editor {
                                     egui::Button::new(RichText::new(format!("{name}  ·  recent")).size(12.5)).frame(false),
                                 );
                                 if r.on_hover_text(format!("Attach {} to this place", p.display())).clicked() {
-                                    attach_recent = Some(p.clone());
+                                    attach_recent = Some(p.to_path_buf());
                                 }
                             }
                         }
@@ -721,7 +721,7 @@ impl Editor {
     }
 
     fn file_sync_conflict_rows(&mut self, ui: &mut egui::Ui) {
-        let conflicts: Vec<(rbx_dom_weak::types::Ref, String)> = self.file_sync.commits.iter().filter(|c| c.conflict).map(|c| (c.r, c.path.clone())).collect();
+        let conflicts: Vec<(rbx_dom_weak::types::Ref, String)> = self.file_sync.commits.iter().filter(|c| c.conflict).map(|c| (c.r, c.path.to_string())).collect();
         let mut action = None;
         for (r, path) in conflicts {
             let w = ui.available_width();
