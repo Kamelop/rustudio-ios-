@@ -240,7 +240,7 @@ impl Editor {
         let click_at = |key: &str, ed: &Editor| ed.ui_rects.get(key).map(|r| r.center());
         match (s.t, show) {
             (0, Show::View(_, direction)) => {
-                self.game.cam.select_view((*direction + if direction.y.abs() > 0.9 { glam::Vec3::Z * 0.3 } else { glam::Vec3::Y * 0.3 }).normalize());
+                self.game.cam.select_view((direction + if direction.y.abs() > 0.9 { glam::Vec3::Z * 0.3 } else { glam::Vec3::Y * 0.3 }).normalize());
                 let target = self.ui_shots_reference("Part");
                 self.select(target.into_iter().collect());
                 s.view_baseline = Some((self.game.cam.clone(), self.game.doc.selection.clone()));
@@ -261,7 +261,7 @@ impl Editor {
                 assert!(self.drag.is_none() && self.marquee.is_none(), "selector leaked drag");
                 assert_eq!(self.game.cam.focus, before.focus);
                 assert!((self.game.cam.pos.distance(self.game.cam.focus) - before.pos.distance(before.focus)).abs() < 1e-4);
-                assert!((self.game.cam.forward() + *direction).length() < 1e-5);
+                assert!((self.game.cam.forward() + direction).length() < 1e-5);
                 assert!(self.game.cam.view().is_finite());
                 assert_eq!(self.game.cam.fov_deg, before.fov_deg);
                 std::fs::write(s.dir.join(format!("view-{label}.validation.json")),
@@ -294,7 +294,7 @@ impl Editor {
                 self.ui.panel_requests.push((crate::app::Tab::Explorer, Some(false)));
                 self.select(target.into_iter().collect());
             }
-            (3, Show::Editor(which)) => match *which {
+            (3, Show::Editor(which)) => match which.as_str() {
                 "brickcolor" => {
                     let v = self.ui_rects.get("props.brickcolor").copied().unwrap_or(egui::Rect::NOTHING);
                     self.props.brick_popup = Some(crate::color_editors::BrickPopup {
@@ -313,7 +313,7 @@ impl Editor {
                 }
                 "material-enum" => egui::Popup::open_id(ctx, egui::Id::new(("enum_popup", "Material"))),
                 "ribbon-material" | "ribbon-color" => {
-                    let k = if *which == "ribbon-material" { "home.material" } else { "home.color" };
+                    let k = if which == "ribbon-material" { "home.material" } else { "home.color" };
                     if let Some(p) = click_at(k, self) {
                         s.queue.push(Event::PointerMoved(p));
                         s.queue.push(Event::PointerButton { pos: p, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -322,7 +322,7 @@ impl Editor {
                 _ => self.props.active_row = Some("Transparency".into()),
             },
             (4, Show::Editor(which)) if which.starts_with("ribbon-") => {
-                let k = if *which == "ribbon-material" { "home.material" } else { "home.color" };
+                let k = if which == "ribbon-material" { "home.material" } else { "home.color" };
                 if let Some(p) = click_at(k, self) {
                     s.queue.push(Event::PointerButton { pos: p, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE });
                     s.queue.push(Event::PointerMoved(Pos2::new(p.x, p.y - 30.0)));
@@ -348,7 +348,7 @@ impl Editor {
                 self.game.log.retain(|l| l.text.contains("RefScript") || l.text.contains('\u{2063}'));
                 self.output_view.log_cleared();
             }
-            (0, Show::Tab(t)) => self.ui.tab = *t,
+            (0, Show::Tab(t)) => self.ui.tab = t,
             (0, Show::PluginsTab | Show::PluginPopup) => self.ui.tab = RibbonTab::Plugins,
             (0, Show::Shortcuts) => self.plugin_bar.shortcuts.open = true,
             (0, Show::PluginTip) => {
@@ -362,9 +362,9 @@ impl Editor {
             }
             (0, Show::Terrain(tool)) => {
                 self.ui.panel_requests.push((crate::app::Tab::TerrainEditor, Some(true)));
-                self.terrain_ed.tab = if crate::terrain_editor::Tool::CREATE.contains(tool) { 0 } else { 1 };
+                self.terrain_ed.tab = if crate::terrain_editor::Tool::CREATE.contains(&tool) { 0 } else { 1 };
                 // "create": the Create tab with no tool picked.
-                self.terrain_ed.tool = if name == "terrain-create" { None } else { Some(*tool) };
+                self.terrain_ed.tool = if name == "terrain-create" { None } else { Some(tool) };
                 // Region tools (round 25): a box on some hills.
                 if tool.is_region() && self.terrain_ed.selection.is_none() {
                     self.terrain_ed.selection = Some(crate::terrain_editor::RegionBox::from_studs([0.0, 0.0, 0.0], [128.0, 64.0, 128.0]));
