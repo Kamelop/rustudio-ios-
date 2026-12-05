@@ -2474,7 +2474,11 @@ impl Game {
             let (topbar_chat, topbar_inset) = self.play_topbar();
             let Game { doc, cam, assets, play, gui, game_grab, fixed_dt, show_core_gui, .. } = self;
             let show_core_gui = *show_core_gui;
-            gui.hide_core_gui = !show_core_gui;
+            // CoreGui belongs to the running game even when the editor's
+            // Show CoreGui preference is off. Individual services (Chat,
+            // Backpack, PlayerList, etc.) are still hidden by the game's
+            // SetCoreGuiEnabled state in the GUI layer.
+            gui.hide_core_gui = !(show_core_gui || playing);
             // (RUSTUDIO_NO_GUI hides every GUI, to tell GUI from 3D in tests.)
             if std::env::var_os("RUSTUDIO_NO_GUI").is_none() && (show_gui || playing) {
                 let _g = rustudio_core::bench::scope("gui_draw");
