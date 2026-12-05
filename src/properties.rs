@@ -575,8 +575,8 @@ impl Editor {
                     }
                     for r in rows {
                         match r {
-                            Row::Prop(name, ro) => self.prop_row(&mut p, &sel, first, &class, name, *ro, &mut edits),
-                            Row::Frame(label, f) => self.frame_rows(&mut p, first, label, *f, &mut edits),
+                            Row::Prop(name, ro) => self.prop_row(&mut p, &sel, first, &class, name, ro, &mut edits),
+                            Row::Frame(label, f) => self.frame_rows(&mut p, first, label, f, &mut edits),
                         }
                     }
                 }
@@ -1210,7 +1210,7 @@ impl Editor {
                 }
                 if open {
                     let u_vals: Vec<UDim> = all_vals.iter().filter_map(|o| match o {
-                        Some(Variant::UDim(u1)) => Some(*u1),
+                        Some(Variant::UDim(u1)) => Some(u1),
                         _ => None,
                     }).collect();
                     if let Some(sub) = self.udim_parts(p, name, 1.0, u, &u_vals, ro, color) {
