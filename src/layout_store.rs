@@ -453,14 +453,6 @@ impl Saver {
                 part_snap: ed.part_snap,
                 align_dragged: ed.align_dragged,
             }),
-            dragger: Some(DraggerSettings {
-                physical: ed.physical_drag,
-                collisions: ed.collisions,
-                join_surfaces: ed.join_surfaces,
-                use_bounding_boxes: ed.use_bounding_boxes,
-                part_snap: ed.part_snap,
-                align_dragged: ed.align_dragged,
-            }),
         };
         serde_json::to_string_pretty(&layout).unwrap_or_default()
     }
