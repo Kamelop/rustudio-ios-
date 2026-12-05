@@ -803,13 +803,13 @@ impl Editor {
             // after this, and the touch layer reads them with the next frame's
             // fingers. (Carrying the last frame's list over kept every frame's
             // rects for the whole session: a few more each frame, never dropped.)
-            let ui = Vec::with_capacity(if game { 8 } else { 0 });
+            let ui_zones = Vec::with_capacity(if game { 8 } else { 0 });
             self.game.fingers.zones = rustudio_engine::touch_input::Zones {
                 viewport: if menu_open { egui::Rect::NOTHING } else { visible },
                 viewport_layer: Some(ui.layer_id()),
                 playing: driving,
                 game,
-                ui,
+                ui: ui_zones,
                 stick,
                 jump,
                 handle_hover: hover_handle.is_some() || self.drag.is_some(),
