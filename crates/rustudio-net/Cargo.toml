@@ -8,6 +8,7 @@ license.workspace = true
 [dependencies]
 log = "0.4"
 rustudio-account = { path = "../rustudio-account" }
+rustudio-core = { path = "../rustudio-core" }
 rbx_dom_weak = "4"
 rbx_types = "3"
 serde = { version = "1", features = ["derive"] }
@@ -29,7 +30,7 @@ aes-gcm = "0.10"
 bytes = "1"
 chacha20 = "0.9"
 chacha20poly1305 = "0.10"
-ed25519-dalek = "2"
+ed25519-dalek = { version = "2", features = ["pkcs8"] }
 getrandom = "0.2"
 hkdf = "0.12"
 hmac = "0.12"
@@ -37,7 +38,7 @@ p256 = { version = "0.13", features = ["ecdsa", "ecdh"] }
 p384 = { version = "0.13", features = ["ecdsa", "ecdh"] }
 quinn-proto = { version = "0.11", default-features = false, features = ["rustls-ring"] }
 rsa = "0.9"
-sha2 = "0.10"
+sha2 = { version = "0.10", features = ["oid"] }
 x25519-dalek = { version = "2", features = ["static_secrets"] }
 
 # Roblox shared/protected string content identifiers use BLAKE2b-128.
