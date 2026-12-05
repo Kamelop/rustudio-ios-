@@ -138,13 +138,13 @@ impl Game {
         // Android has no cursor: winit answers every grab / move with
         // NotSupported (and egui-winit logs each), so the commands stay here;
         // the grab's state above still tells the game the mouse is locked.
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let _ = ctx;
             drop(cmd);
             return;
         }
-        #[cfg(not(target_os = "android"))]
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         ctx.send_viewport_cmd(cmd);
     }
 
@@ -284,9 +284,10 @@ impl Game {
         let core_menu = self.show_core_gui && rustudio_engine::gui::share().core_menu_open;
         let menu = (self.show_core_gui && menu) || core_menu || ctx.memory(|m| m.top_modal_layer()).is_some();
         let (behavior, icon) = if menu { (0, true) } else { (behavior, icon) };
-        // A simulated touch device never takes the cursor (the bar and the
-        // frame stay reachable): touch has no mouse lock.
-        let touch = self.touch_mode();
+        // Native and simulated touch devices never take the system cursor:
+        // their camera and movement input comes from touch events, not mouse
+        // deltas or a locked pointer.
+        let touch = self.touch_mode() || rustudio_engine::touch_input::game_touch();
         let behavior = if touch { 0 } else { behavior };
         // A shown GuiButton.Modal lets go of the cursor too, unless the
         // right button is down (gui_modal.rs; asked only while the game
@@ -374,9 +375,9 @@ impl Game {
             // game's mouse: mouse_lock::game_pointer, and the icon drawn
             // there). Nothing moves a Locked cursor: a position sent then is a
             // Wayland hint that Hyprland jumps the cursor to on release.
-            // (not on Android: no cursor to pin, and winit would log
-            // "CursorPosition not supported" every frame)
-            #[cfg(not(target_os = "android"))]
+            // (not on mobile: no cursor to pin, and winit may not support
+            // CursorPosition on the native touch window)
+            #[cfg(not(any(target_os = "android", target_os = "ios")))]
             if let Some(at) = rustudio_engine::mouse_lock::hold_at(g.start, g.confined) {
                 ctx.send_viewport_cmd(V::CursorPosition(at));
             }
