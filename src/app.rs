@@ -333,8 +333,6 @@ pub struct Editor {
     pub mcp: crate::mcp::Mcp,
     /// File Sync: a project folder attached to the open place (src/file_sync).
     pub file_sync: crate::file_sync::FileSync,
-    /// Studio's scene environment probe (env_probe.rs).
-    pub env_probe: crate::env_probe::EnvProbe,
     /// The Terrain Editor's tools and settings.
     pub terrain_ed: crate::terrain_editor::TerrainEditor,
     /// The Toolbox panel's state (src/toolbox), kept while it is hidden.
@@ -614,7 +612,6 @@ impl RustudioApp {
             control: None,
             mcp: Default::default(),
             file_sync: Default::default(),
-            env_probe: Default::default(),
             terrain_ed: Default::default(),
             toolbox: Default::default(),
             asset_manager: Default::default(),
