@@ -1234,7 +1234,7 @@ impl Editor {
         d.carried = d.parts.iter().map(|(r, _)| *r).collect();
         d.undo_parts = Some(d.parts.iter().filter_map(|(r, _)| {
             let Variant::CFrame(cf) = self.game.doc.dom.get_by_ref(*r)?.properties.get(&ustr("CFrame"))? else { return None };
-            Some((*r, Xform::from_cframe(cf)))
+            Some((*r, Xform::from_cframe(&cf)))
         }).collect());
         d.moved = false;
     }
