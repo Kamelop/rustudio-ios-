@@ -4256,6 +4256,7 @@ name = "rustudio-account"
 version = "0.7.0"
 dependencies = [
  "android-native-keyring-store",
+ "apple-native-keyring-store",
  "base64 0.23.1",
  "dirs",
  "flate2",
