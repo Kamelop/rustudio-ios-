@@ -1019,7 +1019,7 @@ fn instance_is_object(lua: &Lua, r: Ref) -> bool {
     lua
         .app_data_ref::<World>()
         .and_then(|w| w.doc.as_ref().and_then(|d| d.class_of(r)))
-        .is_some_and(|class| !is_instance_class(class))
+        .is_some_and(|class| !is_instance_class(class.into()))
 }
 
 impl Cache {
@@ -1880,7 +1880,7 @@ fn class_watch_hits(w: &mut World, d: Ref) -> Vec<usize> {
     let mut out = Vec::new();
     for (i, (classes, cache)) in w.class_watches.iter_mut().enumerate() {
         let hit = *cache
-            .entry(class)
+            .entry(class.as_str().into())
             .or_insert_with(|| classes.iter().any(|c| doc::is_a(&class, c)));
         if hit {
             out.push(i);
@@ -3744,14 +3744,14 @@ fn store_prop_in_world(
         // then AssemblyMass, then Mass (checks/plugins/services/captures/
         // misc2.txt `part.size.changed`).
         let class = if name == "Size" || name == "Value" { w.d().class_of(r) } else { None };
-        let mass_changed = name == "Size" && class.is_some_and(|c| doc::is_a(&c, "BasePart"));
+        let mass_changed = name == "Size" && class.as_ref().is_some_and(|c| doc::is_a(c, "BasePart"));
         // Nobody listening to this instance or to game.ItemChanged
         // (services' on_fire), telemetry off: both fires below would do nothing.
         if !w.listening.contains(&r) && !w.item_changed && !rustudio_core::telemetry::on() {
             return Ok(());
         }
         // Changed's argument: the property name, or a ValueBase's new value.
-        let value_changed = name == "Value" && class.is_some_and(|c| doc::is_a(&c, "ValueBase"));
+        let value_changed = name == "Value" && class.as_ref().is_some_and(|c| doc::is_a(c, "ValueBase"));
         drop(w);
         let pname = if value_changed {
             variant_to_lua(lua, &v, None)?
