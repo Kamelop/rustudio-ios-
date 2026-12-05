@@ -135,12 +135,20 @@ pub fn resource(name: &str) -> PathBuf {
             return p;
         }
     }
-    let exe_dir = std::env::current_exe()
-        .ok()
-        .and_then(|e| e.canonicalize().ok())
-        .and_then(|e| e.parent().map(std::path::Path::to_path_buf));
+    // Keep the path returned by the platform even if canonicalize is not
+    // available for an app-bundle executable (notably on iOS). The resource
+    // is copied into the .app bundle by ios/project.yml.
+    let exe_dir = std::env::current_exe().ok().and_then(|exe| {
+        let exe = exe.canonicalize().unwrap_or(exe);
+        exe.parent().map(std::path::Path::to_path_buf)
+    });
     if let Some(dir) = exe_dir {
-        for p in [dir.join(name), dir.join("../Resources").join(name), dir.join("../share/rustudio").join(name)] {
+        for p in [
+            dir.join(name),
+            dir.join("Resources").join(name),
+            dir.join("../Resources").join(name),
+            dir.join("../share/rustudio").join(name),
+        ] {
             if p.is_file() {
                 return p;
             }
