@@ -92,6 +92,7 @@ pub struct TextEdit<'t> {
     char_limit: usize,
     return_key: Option<KeyboardShortcut>,
     background_color: Option<Color32>,
+    drag_to_select: Option<bool>,
 }
 
 impl WidgetWithState for TextEdit<'_> {
@@ -152,7 +153,20 @@ impl<'t> TextEdit<'t> {
             char_limit: usize::MAX,
             return_key: Some(KeyboardShortcut::new(Modifiers::NONE, Key::Enter)),
             background_color: None,
+            drag_to_select: None,
         }
+    }
+
+    /// rustudio patch: explicitly override drag-to-select on touch screens:
+    /// - `Some(false)`: scroll-first mode — never steal pointer drags for text
+    ///   selection (even while focused) so an enclosing [`crate::ScrollArea`]
+    ///   scrolls smoothly on touch; clean taps still place the caret and focus.
+    /// - `Some(true)`: force drag-to-select even on touch screens before focus.
+    /// - `None`: default egui behavior.
+    #[inline]
+    pub fn drag_to_select(mut self, enabled: Option<bool>) -> Self {
+        self.drag_to_select = enabled;
+        self
     }
 
     /// Build a [`TextEdit`] focused on code editing.
@@ -475,6 +489,7 @@ impl TextEdit<'_> {
             char_limit,
             return_key,
             background_color,
+            drag_to_select,
         } = self;
 
         let text_color = text_color
@@ -535,8 +550,10 @@ impl TextEdit<'_> {
         // dragging select text, or scroll the enclosing [`ScrollArea`] (if any)?
         // Since currently copying selected text in not supported on `eframe` web,
         // we prioritize touch-scrolling:
-        let allow_drag_to_select =
-            ui.input(|i| !i.has_touch_screen()) || ui.memory(|mem| mem.has_focus(id));
+        let allow_drag_to_select = match drag_to_select {
+            Some(v) => v,
+            None => ui.input(|i| !i.has_touch_screen()) || ui.memory(|mem| mem.has_focus(id)),
+        };
 
         let sense = if interactive {
             if allow_drag_to_select {
@@ -553,7 +570,10 @@ impl TextEdit<'_> {
         let mut prev_cursor_range = None;
 
         let owns_ime_events = ui.memory(|mem| mem.owns_ime_events(id));
-        if !owns_ime_events {
+        if !owns_ime_events && !state.cursor_purpose.is_selection() {
+            // rustudio patch: only collapse cursor range when cancelling an
+            // active IME preedit composition, never discard a normal selection
+            // when scrolling or briefly losing focus before Shift+Click.
             state.cursor_purpose = TextEditCursorPurpose::Selection;
             if !state.cursor.is_empty() {
                 state.cursor.set_char_range(
