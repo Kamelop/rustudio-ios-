@@ -6,6 +6,7 @@
 //! are reused unchanged; winit owns the UIKit window and wgpu presents via
 //! Metal.
 pub mod storage;
+pub mod safe_area;
 
 unsafe extern "C" {
     fn platform_register_scene_delegate();

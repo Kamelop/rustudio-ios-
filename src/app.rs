@@ -2605,7 +2605,9 @@ impl eframe::App for RustudioApp {
         rustudio_core::heap::trim();
     }
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
-        // Fingers: scroll / tap / hold / look, before egui sees them; a
+        #[cfg(target_os = "ios")]
+        crate::ios::safe_area::before_frame(raw);
+        // Fingers: scroll / tap / hold, before egui sees them; a
         // paste brings the system clipboard's text.
         #[cfg(target_os = "android")]
         {
@@ -2927,6 +2929,10 @@ impl RustudioApp {
         let mut cutout_ui = self.cutout.child(ui);
         #[cfg(target_os = "android")]
         let ui = &mut cutout_ui;
+        #[cfg(target_os = "ios")]
+        let mut safe_area_ui = crate::ios::safe_area::child(ui);
+        #[cfg(target_os = "ios")]
+        let ui = &mut safe_area_ui;
         let ed = &mut self.ed;
         // Files opened from Finder (double-click, Open With, the Dock icon).
         #[cfg(target_os = "macos")]

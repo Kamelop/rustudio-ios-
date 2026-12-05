@@ -10,6 +10,7 @@ import ObjectiveC
 
 @MainActor private enum RustudioSceneConnection {
     static weak var scene: UIWindowScene?
+    static weak var window: UIWindow?
     static let pending = NSHashTable<UIWindow>.weakObjects()
     static var installed = false
 
@@ -24,7 +25,7 @@ import ObjectiveC
 }
 
 extension UIWindow {
-    @objc fileprivate dynamic func rustudio_makeKeyAndVisible() {
+    @MainActor @objc fileprivate dynamic func rustudio_makeKeyAndVisible() {
         let connected = windowScene.map { UIApplication.shared.connectedScenes.contains($0) } ?? false
         if !connected,
            let winitClass = NSClassFromString("WinitUIWindow"), isKind(of: winitClass) {
@@ -34,6 +35,9 @@ extension UIWindow {
             } else {
                 RustudioSceneConnection.pending.add(self)
             }
+        }
+        if isKind(of: NSClassFromString("WinitUIWindow") ?? UIWindow.self) {
+            RustudioSceneConnection.window = self
         }
         // After method exchange this invokes UIKit's original implementation.
         rustudio_makeKeyAndVisible()
@@ -66,6 +70,23 @@ public func platform_register_scene_delegate() {
     // Force ObjC runtime registration before UIApplicationMain reads Info.plist.
     _ = NSStringFromClass(RustudioSceneDelegate.self)
     MainActor.assumeIsolated { RustudioSceneConnection.install() }
+}
+
+/// Current UIKit safe-area insets, in points, for egui's mobile layout.
+@_cdecl("rustudio_ios_get_safe_area_insets")
+public func rustudio_ios_get_safe_area_insets(
+    _ top: UnsafeMutablePointer<Float>,
+    _ left: UnsafeMutablePointer<Float>,
+    _ bottom: UnsafeMutablePointer<Float>,
+    _ right: UnsafeMutablePointer<Float>
+) {
+    MainActor.assumeIsolated {
+        let insets = RustudioSceneConnection.window?.safeAreaInsets ?? .zero
+        top.pointee = Float(insets.top)
+        left.pointee = Float(insets.left)
+        bottom.pointee = Float(insets.bottom)
+        right.pointee = Float(insets.right)
+    }
 }
 #else
 @_cdecl("platform_register_scene_delegate")
