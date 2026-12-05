@@ -723,7 +723,7 @@ impl Scene {
                             full.insert(r);
                         }
                     } else if !non_visual_prop(name.as_str())
-                        && doc.class_of(r).is_some_and(|c| self.is_part_class(c))
+                        && doc.class_of(r).is_some_and(|c| self.is_part_class(c.into()))
                     {
                         full.insert(r);
                     }
@@ -743,7 +743,7 @@ impl Scene {
                             rig = true;
                         }
                         if self.index.contains_key(&d)
-                            || doc.class_of(d).is_some_and(|c| self.is_part_class(c))
+                            || doc.class_of(d).is_some_and(|c| self.is_part_class(c.into()))
                         {
                             full.insert(d);
                         }
