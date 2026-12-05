@@ -1608,9 +1608,9 @@ impl Editor {
         let active = self.terrain_ed.region_drag.as_ref().and_then(|d| d.handle);
         for (h, pts) in &handles {
             let axis = match h {
-                RegionHandle::Face(a, _) | RegionHandle::Arrow(a, _) | RegionHandle::Ring(a) => *a,
+                RegionHandle::Face(a, _) | RegionHandle::Arrow(a, _) | RegionHandle::Ring(a) => a,
             };
-            let col = if hovered == Some(*h) || active == Some(*h) {
+            let col = if hovered == Some(h) || active == Some(h) {
                 Color32::from_rgb(255, 214, 92)
             } else {
                 crate::viewport::AXIS_COLORS[axis]
