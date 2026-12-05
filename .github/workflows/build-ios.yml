@@ -64,7 +64,6 @@ jobs:
       - name: Install Rust toolchain and iOS device target
         uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: 1.99.0
           targets: aarch64-apple-ios
 
       - name: Cache Rust dependencies
