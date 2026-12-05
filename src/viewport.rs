@@ -787,6 +787,7 @@ impl Editor {
             let menu_open = self.game.play.as_ref().is_some_and(|s| s.game.menu_open);
             let game = driving
                 && !menu_open
+                && !cfg!(target_os = "ios")
                 && rustudio_engine::touch_input::game_touch();
             // The open menu covers the view: no stick or jump button under
             // it, and its fingers are the chrome's (a finger that moves
@@ -802,7 +803,6 @@ impl Editor {
             let ui = Vec::with_capacity(if game { 8 } else { 0 });
             self.game.fingers.zones = rustudio_engine::touch_input::Zones {
                 viewport: if menu_open { egui::Rect::NOTHING } else { visible },
-                viewport_layer: Some(ui.layer_id()),
                 playing: driving,
                 game,
                 ui,
