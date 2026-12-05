@@ -23,7 +23,7 @@ impl SelfTest {
         // Compare the spatial frequency of equal stud-sized interior patches.
         // Gradient energy / variance rejects a stretched texture independently
         // of its phase, tint, and overall illumination.
-        let mut frequencies = Vec::new();
+        let mut frequencies: Vec<f32> = Vec::new();
         if let Some((w,h,px)) = &frame {
             let rect = ed.game.viewport_rect;
             let scale = *w as f32 / rect.width().max(1.0);
