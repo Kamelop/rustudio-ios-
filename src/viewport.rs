@@ -1624,7 +1624,7 @@ impl Editor {
                 p.add(egui::Shape::Mesh(mesh.clone()));
             }
         }
-        let mut faces = Vec::new();
+        let mut faces: Vec<(f32, usize, &'static str, &'static str, glam::Vec3, glam::Vec3, glam::Vec3, [Pos2; 8])> = Vec::new();
         for (face_index, &(label, key, normal, u, v)) in SELECTOR_FACES.iter().enumerate() {
             let depth = view.transform_vector3(normal).z;
             if depth <= 0.001 { continue; }
