@@ -1570,8 +1570,8 @@ impl Document {
     }
 
     /// `class_of`, also for an instance removed to limbo.
-    pub fn class_any(&self, r: Ref) -> Option<String> {
-        self.dom.get_by_ref(r).or_else(|| self.limbo.get_by_ref(r)).map(|i| i.class.to_string())
+    pub fn class_any(&self, r: Ref) -> Option<Ustr> {
+        self.dom.get_by_ref(r).or_else(|| self.limbo.get_by_ref(r)).map(|i| i.class)
     }
 
     /// Reads a property, falling back to the class default.
