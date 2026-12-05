@@ -2476,7 +2476,7 @@ impl Game {
             let show_core_gui = *show_core_gui;
             gui.hide_core_gui = !show_core_gui;
             // (RUSTUDIO_NO_GUI hides every GUI, to tell GUI from 3D in tests.)
-            if std::env::var_os("RUSTUDIO_NO_GUI").is_none() && show_gui {
+            if std::env::var_os("RUSTUDIO_NO_GUI").is_none() && (show_gui || playing) {
                 let _g = rustudio_core::bench::scope("gui_draw");
                 gui.topbar_chat = Some(topbar_chat);
                 gui.topbar_inset = topbar_inset;
