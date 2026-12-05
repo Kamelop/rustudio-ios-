@@ -791,6 +791,9 @@ impl Editor {
             // that share Background order still retain their own touches.
             let game = driving
                 && !menu_open
+                // iOS uses Rustudio's fallback joystick/jump overlay until
+                // native PlayerModule touch controls are confirmed available.
+                && !cfg!(target_os = "ios")
                 && rustudio_engine::touch_input::game_touch();
             // The open menu covers the view: no stick or jump button under
             // it, and its fingers are the chrome's (a finger that moves
