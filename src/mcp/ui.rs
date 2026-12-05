@@ -353,7 +353,7 @@ impl Editor {
             args.truncate(4000);
             args.push('…');
         }
-        let left = 120.0 - at.elapsed().as_secs_f32();
+        let left: f32 = 120.0 - at.elapsed().as_secs_f32();
         let live = self.live_team_create_ids().is_some();
         let mut answer = None;
         egui::Window::new("Allow this MCP call?")
