@@ -1088,7 +1088,7 @@ impl Editor {
                     live.script_commits.insert(request,(id,std::time::Instant::now(),text));
                     Ok(true)
                 } else {
-                    live.session.send_property(id,inst.class.to_string(),"Source".into(),rustudio_net::replicator::PropValue::String(text)).map_err(|e|e.to_string())?;
+                    live.session.send_property(id,inst.class.to_string(),"Source".into(),rustudio_net::replicator::PropValue::String(text.to_string())).map_err(|e|e.to_string())?;
                     live.drafts.submitted(id);Ok(false)
                 }
             });
@@ -1712,7 +1712,7 @@ impl Editor {
             let Some(inst) = self.game.doc.dom.get_by_ref(*reference) else { continue; };
             // Studio 0.748 CloudEditAdornable: skip local player.
             let user = inst.properties.get(&"UserId".into()).and_then(|v| match v {
-                rbx_types::Variant::Int64(id) => Some(*id as u64),
+                rbx_types::Variant::Int64(id) => Some(id as u64),
                 _ => None,
             });
             if user.is_some() && user == live.owner_user {
@@ -1725,7 +1725,7 @@ impl Editor {
             // Studio 0.748: skip idle collaborators
             // (`Collaborator.IsIdle`, or `!Player.CloudEditPlayerActive` if absent).
             let is_idle = match inst.properties.get(&"IsIdle".into()) {
-                Some(rbx_types::Variant::Bool(b)) => *b,
+                Some(rbx_types::Variant::Bool(b)) => b,
                 _ => player_inst.is_some_and(|p| matches!(
                     p.properties.get(&"CloudEditPlayerActive".into()),
                     Some(rbx_types::Variant::Bool(false))
@@ -1769,11 +1769,11 @@ impl Editor {
             // falling back to Collaborator.CFrame if the Player lacks it.
             let cframe = player_inst
                 .and_then(|p| match p.properties.get(&"CloudEditCameraCoordinateFrame".into()) {
-                    Some(rbx_types::Variant::CFrame(cf)) => Some(*cf),
+                    Some(rbx_types::Variant::CFrame(cf)) => Some(cf),
                     _ => None,
                 })
                 .or_else(|| match inst.properties.get(&"CFrame".into()) {
-                    Some(rbx_types::Variant::CFrame(cf)) => Some(*cf),
+                    Some(rbx_types::Variant::CFrame(cf)) => Some(cf),
                     _ => None,
                 });
             let Some(frame) = cframe else { continue; };
@@ -2203,13 +2203,13 @@ impl Editor {
         let live=self.cloud.live.as_ref();
         let peers:Vec<_>=live.into_iter().flat_map(|live|live.collaborators.iter().filter_map(|r| {
             let inst=self.game.doc.dom.get_by_ref(*r)?;
-            let user=match inst.properties.get(&"UserId".into()) {Some(rbx_types::Variant::Int64(v))=>*v as u64,_=>0};
+            let user=match inst.properties.get(&"UserId".into()) {Some(rbx_types::Variant::Int64(v))=>v as u64,_=>0};
             let own=Some(user)==live.owner_user;
             let name=match inst.properties.get(&"Username".into()) {Some(rbx_types::Variant::String(v))=>v.clone(),_=>inst.name.clone()};
-            let frame=match inst.properties.get(&"CFrame".into()) {Some(rbx_types::Variant::CFrame(v))=>Some(*v),_=>None};
+            let frame=match inst.properties.get(&"CFrame".into()) {Some(rbx_types::Variant::CFrame(v))=>Some(v),_=>None};
             let idle=matches!(inst.properties.get(&"IsIdle".into()),Some(rbx_types::Variant::Bool(true)));
             let guid=match inst.properties.get(&"CurDocGUID".into()) {Some(rbx_types::Variant::String(v))=>v.clone(),_=>String::new()};
-            let line=match inst.properties.get(&"CurScriptLineNumber".into()) {Some(rbx_types::Variant::Int64(v))=>*v,_=>0};
+            let line=match inst.properties.get(&"CurScriptLineNumber".into()) {Some(rbx_types::Variant::Int64(v))=>v,_=>0};
             Some((name,own,frame,idle,guid,line))
         })).collect();
         let universe=live.map(|l|l.universe).or_else(||self.game.doc.cloud.as_ref().map(|o|o.universe_id));
