@@ -1565,13 +1565,13 @@ impl Document {
     }
 
     #[inline]
-    pub fn class_of(&self, r: Ref) -> Option<Ustr> {
-        self.dom.get_by_ref(r).map(|i| i.class)
+    pub fn class_of(&self, r: Ref) -> Option<String> {
+        self.dom.get_by_ref(r).map(|i| i.class.to_string())
     }
 
     /// `class_of`, also for an instance removed to limbo.
-    pub fn class_any(&self, r: Ref) -> Option<Ustr> {
-        self.dom.get_by_ref(r).or_else(|| self.limbo.get_by_ref(r)).map(|i| i.class)
+    pub fn class_any(&self, r: Ref) -> Option<String> {
+        self.dom.get_by_ref(r).or_else(|| self.limbo.get_by_ref(r)).map(|i| i.class.to_string())
     }
 
     /// Reads a property, falling back to the class default.
