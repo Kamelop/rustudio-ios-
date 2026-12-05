@@ -1941,12 +1941,12 @@ impl Physics {
         let class = doc.class_of(j);
         // A kinematic AnimationConstraint (Studio's upgraded avatar joint)
         // holds its parts like a Motor6D; its parts come from its attachments.
-        let animc = class.is_some_and(|c| c == "AnimationConstraint")
+        let animc = class.as_ref().is_some_and(|c| c == "AnimationConstraint")
             && !matches!(doc.prop(j, "IsKinematic"), Some(Variant::Bool(false)));
-        let rigid = if class.is_some_and(|c| c == "AnimationConstraint") {
+        let rigid = if class.as_ref().is_some_and(|c| c == "AnimationConstraint") {
             animc
         } else {
-            class.is_some_and(|c| is_rigid_joint(&c))
+            class.as_ref().is_some_and(|c| is_rigid_joint(c))
         };
         let live = rigid && doc.is_ancestor(ws, j) && joint_enabled(doc, j);
         if live {
@@ -2772,19 +2772,19 @@ impl Physics {
         terrain: &mut bool,
     ) {
         let class = doc.class_of(r);
-        if class.is_some_and(|c| c == "RopeConstraint" || c == "RodConstraint") {
+        if class.as_ref().is_some_and(|c| c == "RopeConstraint" || c == "RodConstraint") {
             self.ropes.insert(r);
-        } else if class.is_some_and(|c| joints::is_joint_constraint(&c)) {
+        } else if class.as_ref().is_some_and(|c| joints::is_joint_constraint(c)) {
             self.joint_cons.insert(r);
         }
-        if self.movers.contains_key(&r) || class.is_some_and(|c| is_mover_class(&c)) {
+        if self.movers.contains_key(&r) || class.as_ref().is_some_and(|c| is_mover_class(c)) {
             movers.insert(r);
         }
         // Removed instances have no class any more: they may be attachments.
-        if class.is_none_or(|c| c == "Attachment" || c == "Bone") {
+        if class.as_ref().is_none_or(|c| c == "Attachment" || c == "Bone") {
             attachments.insert(r);
         }
-        if Some(r) == self.terrain || class.is_some_and(|c| c == "Terrain") {
+        if Some(r) == self.terrain || class.as_ref().is_some_and(|c| c == "Terrain") {
             *terrain = true;
         }
     }
