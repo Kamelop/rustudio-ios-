@@ -97,9 +97,6 @@ pub fn play_zones(rect: Rect) -> (Option<Rect>, Option<Rect>) {
 pub struct Zones {
     /// The 3D view's panel (`Rect::NOTHING` when it isn't on screen).
     pub viewport: Rect,
-    /// The egui layer that owns the 3D view. Other Background layers can be
-    /// docked panels; they must keep their touches even when they overlap it.
-    pub viewport_layer: Option<egui::LayerId>,
     /// Play, with the game taking the input (the stick and jump show).
     pub playing: bool,
     /// The game takes the fingers that land on the view (the module doc):
@@ -120,7 +117,7 @@ pub struct Zones {
 
 impl Default for Zones {
     fn default() -> Self {
-        Self { viewport: Rect::NOTHING, viewport_layer: None, playing: false, game: false, ui: Vec::new(), stick: None, jump: None, handle_hover: false, frame: 0 }
+        Self { viewport: Rect::NOTHING, playing: false, game: false, ui: Vec::new(), stick: None, jump: None, handle_hover: false, frame: 0 }
     }
 }
 
@@ -272,12 +269,7 @@ impl Touch {
     fn on_view(&self, ctx: &egui::Context, pos: Pos2, frame_no: u64) -> bool {
         self.zones_fresh(frame_no)
             && self.zones.viewport.contains(pos)
-            && ctx.layer_id_at(pos).is_none_or(|layer| {
-                self.zones.viewport_layer.map_or(
-                    layer.order == egui::Order::Background,
-                    |viewport_layer| layer == viewport_layer,
-                )
-            })
+            && ctx.layer_id_at(pos).is_none_or(|l| l.order == egui::Order::Background)
     }
 
     /// Rewrites the frame's raw input (see the module doc). `frame_no` is
