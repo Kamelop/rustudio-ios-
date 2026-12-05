@@ -96,8 +96,6 @@ pub mod studio_panels;
 pub mod start_page;
 pub mod group_icons;
 pub mod ui_shots;
-pub mod env_probe;
-pub mod mesh;
 pub mod viewport;
 pub mod viewport_menu;
 
