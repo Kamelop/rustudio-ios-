@@ -294,7 +294,7 @@ impl Editor {
                 self.ui.panel_requests.push((crate::app::Tab::Explorer, Some(false)));
                 self.select(target.into_iter().collect());
             }
-            (3, Show::Editor(which)) => match which.as_str() {
+            (3, Show::Editor(which)) => match which {
                 "brickcolor" => {
                     let v = self.ui_rects.get("props.brickcolor").copied().unwrap_or(egui::Rect::NOTHING);
                     self.props.brick_popup = Some(crate::color_editors::BrickPopup {
