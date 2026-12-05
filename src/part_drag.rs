@@ -1280,6 +1280,18 @@ impl Editor {
                 }
             }
         }
+        // A physical drag also moved what's joined to the selection; and it
+        // makes no surface joints (only _updateGeometric computes JointPairs).
+        if let Some(ph) = &d.physical {
+            for (r, _, _, _, old) in &ph.parts {
+                if d.parts.iter().any(|(p, _)| p == r) {
+                    continue;
+                }
+                if let Some(new) = self.doc.dom.get_by_ref(*r).and_then(|i| i.properties.get(&ustr("CFrame")).cloned()) {
+                    changes.push((*r, ustr("CFrame"), Some(old.clone()), new));
+                }
+            }
+        }
         let carried: Vec<Ref> = d.parts.iter().map(|(r, _)| *r).collect();
         let joints = if self.join_surfaces && d.physical.is_none() { self.surface_joints(&carried) } else { Vec::new() };
         self.game.doc.record_drag("Drag", changes, joints);

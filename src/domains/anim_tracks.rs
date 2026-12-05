@@ -114,6 +114,11 @@ pub struct Tracks {
     char_rigs: HashMap<Ref, Option<Rc<super::anim_retarget::Rig>>>,
     /// (clip, rig) → its retargeter.
     retargeters: HashMap<(usize, Ref), Rc<super::anim_retarget::Retargeter>>,
+    /// rig → the rig Studio builds from it for retargeting (None: not an R15
+    /// Humanoid rig), kept while it animates.
+    char_rigs: HashMap<Ref, Option<Rc<super::anim_retarget::Rig>>>,
+    /// (clip, rig) → its retargeter.
+    retargeters: HashMap<(usize, Ref), Rc<super::anim_retarget::Retargeter>>,
     steps: u64,
 }
 

@@ -835,6 +835,10 @@ impl Editor {
 
         self.game.sync_view_draws(&ctx);
         let vp_prepare = rustudio_core::bench::scope("vp_prepare");
+        // Decoration sways in Edit mode too, even when input is idle.
+        if !self.terrain_grass_built.is_empty() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(16));
+        }
         // Hover: the hovered part (or model's parts) drawn again, highlighted.
         let mut overlay = Vec::new();
         if let Some(h) = self.hover {
@@ -1535,6 +1539,109 @@ impl Editor {
 
     fn view_selector_rect(rect: Rect) -> Rect {
         Rect::from_min_size(egui::pos2(rect.right() - 100.0, rect.top() + 8.0), Vec2::splat(92.0))
+        // Render the shipped rounded mesh once. Backface culling prevents
+        // translucent rear surfaces and overlapping guessed face fills.
+        static SELECTOR: std::sync::OnceLock<Option<crate::mesh::MeshData>> = std::sync::OnceLock::new();
+        if let Some(geometry) = SELECTOR.get_or_init(|| {
+            let path = selector_resource("rbxasset://models/ViewSelector/Basic.mesh")?;
+            crate::mesh::parse(&std::fs::read(path).ok()?).ok()
+        }) {
+            let mut mesh = egui::Mesh::default();
+            for (tri, normals) in geometry.positions.chunks_exact(3).zip(geometry.normals.chunks_exact(3)) {
+                if view.transform_vector3((normals[0]+normals[1]+normals[2])/3.0).z <= 0.0 { continue; }
+                let start = mesh.vertices.len() as u32;
+                for (pos,n) in tri.iter().zip(normals) {
+                    // Model: color (181,187,199), transparency .5; viewport
+                    // ambient 200/255, directional 140/255 along (-1,-1,-1).
+                    let light = (200.0/255.0 + 140.0/255.0*n.dot(Vec3::ONE.normalize()).max(0.0)).min(1.0);
+                    mesh.colored_vertex(project(*pos/25.0), Color32::from_rgba_unmultiplied(
+                        (181.0*light) as u8,(187.0*light) as u8,(199.0*light) as u8,128));
+                }
+                mesh.add_triangle(start,start+1,start+2);
+            }
+            p.add(egui::Shape::mesh(mesh));
+        }
+        let mut faces = Vec::new();
+        for (label, key, normal, u, v) in [
+            ("Right", "view.right", Vec3::X, -Vec3::Z, Vec3::Y),
+            ("Left", "view.left", -Vec3::X, Vec3::Z, Vec3::Y),
+            ("Top", "view.top", Vec3::Y, -Vec3::X, -Vec3::Z),
+            ("Bottom", "view.bottom", -Vec3::Y, -Vec3::X, -Vec3::Z),
+            ("Back", "view.back", Vec3::Z, Vec3::X, Vec3::Y),
+            ("Front", "view.front", -Vec3::Z, -Vec3::X, Vec3::Y),
+        ] {
+            let depth = view.transform_vector3(normal).z;
+            if depth <= 0.001 { continue; }
+
+            let points = [normal-u-v*0.65, normal-u*0.65-v, normal+u*0.65-v, normal+u-v*0.65, normal+u+v*0.65, normal+u*0.65+v, normal-u*0.65+v, normal-u+v*0.65].map(project);
+            faces.push((depth, label, key, normal, u, v, points));
+        }
+        faces.sort_by(|a,b| a.0.total_cmp(&b.0));
+        for (_depth, label, key, normal, u, v, points) in faces {
+            let bounds = Rect::from_points(&points);
+            self.ui_rects.insert(key, bounds);
+            let response = ui.interact(bounds, egui::Id::new(key), Sense::click());
+            let inside = pointer.is_some_and(|q| {
+                let mut sign = 0.0_f32;
+                for i in 0..points.len() {
+                    let a=points[i]; let b=points[(i+1)%points.len()];
+                    let cross=(b.x-a.x)*(q.y-a.y)-(b.y-a.y)*(q.x-a.x);
+                    if cross.abs()>0.01 { if sign*cross<0.0 { return false; } sign=cross; }
+                }
+                true
+            });
+            // Studio ships the face lettering as a decal, including its contour.
+            // Retain that rasterization instead of re-typesetting projected text.
+            let texture_key = egui::Id::new(("selector-decal", label, inside));
+            let texture = ui.ctx().data_mut(|d| d.get_temp::<egui::TextureHandle>(texture_key));
+            let texture = texture.or_else(|| {
+                let id = format!("rbxasset://textures/ViewSelector/{}{}.png", label.to_lowercase(), if inside { "_hover" } else { "" });
+                let bytes = std::fs::read(selector_resource(&id)?).ok()?;
+                let img = image::load_from_memory(&bytes).ok()?.to_rgba8();
+                let image = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize,img.height() as usize], img.as_raw());
+                let t = ui.ctx().load_texture(id, image, egui::TextureOptions::LINEAR);
+                ui.ctx().data_mut(|d| d.insert_temp(texture_key,t.clone()));
+                Some(t)
+            });
+            if let Some(texture) = texture {
+                let mut mesh = egui::Mesh::with_texture(texture.id());
+                if let Some(Some(geometry)) = SELECTOR.get() {
+                    for (tri, ns) in geometry.positions.chunks_exact(3).zip(geometry.normals.chunks_exact(3)) {
+                        let n = (ns[0]+ns[1]+ns[2]).normalize_or_zero();
+                        if n.dot(normal) < n.abs().max_element()-0.0001 || view.transform_vector3(n).z <= 0.0 { continue; }
+                        let start = mesh.vertices.len() as u32;
+                        for pos in tri {
+                            let q = *pos/25.0;
+                            mesh.vertices.push(egui::epaint::Vertex { pos: project(q),
+                                uv: egui::pos2((q.dot(u)+1.0)*0.5,(1.0-q.dot(v))*0.5),
+                                color: Color32::from_white_alpha(204) });
+                        }
+                        mesh.add_triangle(start,start+1,start+2);
+                    }
+                }
+                p.add(egui::Shape::mesh(mesh));
+            }
+            if inside {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                if response.clicked() { self.cam.animate_view(normal); }
+            }
+        }
+        // Studio exposes quarter-turn arrows around the aligned face.
+        if self.cam.forward().abs().max_element() > 0.999 {
+            for (offset, direction) in [(Vec2::new(-40.0,0.0), -self.cam.right()),
+                (Vec2::new(40.0,0.0), self.cam.right()),
+                (Vec2::new(0.0,-40.0), self.cam.up()),
+                (Vec2::new(0.0,40.0), -self.cam.up())] {
+                let c=center+offset;
+                let d=offset.normalized(); let t=Vec2::new(-d.y,d.x);
+                let r=Rect::from_center_size(c, Vec2::splat(15.0));
+                let response=ui.interact(r, egui::Id::new(("view-turn",offset.x as i32,offset.y as i32)),Sense::click());
+                p.add(egui::Shape::convex_polygon(vec![c+d*5.0,c-d*4.0+t*4.0,c-d*4.0-t*4.0],
+                    if response.hovered() {Color32::from_rgb(95,162,218)} else {Color32::from_gray(190)},Stroke::NONE));
+                if response.clicked() {self.cam.animate_view(direction);}
+            }
+        }
+
     }
 
     fn draw_viewport_hud(&mut self, ui: &mut egui::Ui, rect: Rect) {
@@ -2365,6 +2472,8 @@ impl<'a> SilhouetteMask<'a> {
                 }
             }
         }
+        self.style.remove(&r);
+        self.wait_tex.remove(&r);
     }
 
     /// The coverage boundaries as line segments: horizontal ones row by row,
@@ -2722,5 +2831,112 @@ mod outline_tests {
         for s in std::iter::once(&many).chain(&many_extra).chain(std::iter::once(&one)) {
             assert!(s.delta.iter().all(|d| *d == 0), "buffers are left clear");
         }
+    }
+}
+
+/// Rasterize the union of clipped triangles and emit coverage boundaries only.
+struct SilhouetteMask {
+    rect: Rect, width: usize, height: usize, delta: Vec<i64>, full_rows: Vec<bool>, covered_span: Vec<(usize,usize)>, remaining_rows: usize,
+}
+impl SilhouetteMask {
+    fn new(rect: Rect) -> Self {
+        // Fixed viewport budget; work is O(triangles * height + width * height).
+        let scale = (1024.0 / rect.width().max(rect.height()).max(1.0)).min(2.0);
+        let width = (rect.width() * scale).ceil().max(1.0) as usize;
+        let height = (rect.height() * scale).ceil().max(1.0) as usize;
+        Self { rect, width, height, delta: vec![0; (width + 1) * height], full_rows: vec![false; height], covered_span: vec![(0,0); height], remaining_rows: height }
+    }
+    fn triangle(&mut self, tri: [glam::Vec4; 3]) {
+        if self.remaining_rows == 0 || tri.iter().any(|p| !p.is_finite()) { return; }
+        let mut poly = tri.to_vec();
+        // WGPU homogeneous frustum, including the near plane, before divide.
+        for plane in 0..6 {
+            let distance = |p: glam::Vec4| match plane {
+                0 => p.x+p.w, 1 => p.w-p.x, 2 => p.y+p.w,
+                3 => p.w-p.y, 4 => p.z, _ => p.w-p.z,
+            };
+            if poly.iter().all(|p| distance(*p) >= 0.0) { continue; }
+            let mut clipped = Vec::with_capacity(9);
+            for i in 0..poly.len() {
+                let a=poly[i]; let b=poly[(i+1)%poly.len()];
+                let da=distance(a); let db=distance(b);
+                if da >= 0.0 { clipped.push(a); }
+                if (da >= 0.0) != (db >= 0.0) { clipped.push(a+(b-a)*(da/(da-db))); }
+            }
+            poly=clipped;
+            if poly.len()<3 { return; }
+        }
+        let points: Vec<_> = poly.iter().map(|p| egui::pos2(
+            (p.x/p.w+1.0)*0.5*self.width as f32,
+            (1.0-p.y/p.w)*0.5*self.height as f32)).collect();
+        let lo=points.iter().map(|p| p.y).fold(f32::INFINITY,f32::min).max(0.0) as usize;
+        let hi=points.iter().map(|p| p.y).fold(0.0,f32::max).ceil().min(self.height as f32) as usize;
+        // Each convex polygon edge contributes a linear x intersection. Compute
+        // slopes once, and step them rather than divide for every row.
+        let mut spans = vec![(f32::INFINITY, f32::NEG_INFINITY); hi-lo];
+        for i in 0..points.len() {
+            let mut a=points[i]; let mut b=points[(i+1)%points.len()];
+            if a.y > b.y { std::mem::swap(&mut a,&mut b); }
+            if a.y == b.y { continue; }
+            let start=(a.y-0.5).ceil().clamp(lo as f32,hi as f32) as usize;
+            let end=(b.y-0.5).ceil().clamp(lo as f32,hi as f32) as usize;
+            let slope=(b.x-a.x)/(b.y-a.y);
+            for y in start..end {
+                if self.full_rows[y] { continue; }
+                let x=a.x+slope*(y as f32+0.5-a.y);
+                spans[y-lo].0=spans[y-lo].0.min(x);
+                spans[y-lo].1=spans[y-lo].1.max(x);
+            }
+        }
+        for y in lo..hi {
+            if self.full_rows[y] { continue; }
+            let (left,right)=spans[y-lo];
+            if left <= right {
+                let start=(left-0.5).ceil().clamp(0.0,self.width as f32) as usize;
+                let end=(right-0.5).ceil().clamp(0.0,self.width as f32) as usize;
+                self.delta[y*(self.width+1)+start]+=1;
+                self.delta[y*(self.width+1)+end]-=1;
+                // A conservative connected covered interval permits saturation
+                // across adjacent triangles. Disconnected spans never bridge gaps.
+                let span=&mut self.covered_span[y];
+                if span.0 == span.1 { *span=(start,end); }
+                else if start <= span.1 && end >= span.0 {
+                    span.0=span.0.min(start); span.1=span.1.max(end);
+                }
+                if span.0 == 0 && span.1 == self.width {
+                    self.full_rows[y]=true;
+                    self.remaining_rows-=1;
+                }
+            }
+        }
+    }
+
+    fn edges(mut self) -> Vec<[Pos2;2]> {
+        for y in 0..self.height {
+            let mut coverage=0;
+            for x in 0..self.width { let i=y*(self.width+1)+x; coverage+=self.delta[i]; self.delta[i]=i64::from(coverage>0); }
+        }
+        let filled=|x: usize,y: usize| self.delta[y*(self.width+1)+x]>0;
+        let point=|x: usize,y: usize| self.rect.min+egui::vec2(x as f32/self.width as f32*self.rect.width(),y as f32/self.height as f32*self.rect.height());
+        let mut edges=Vec::new();
+        // Join collinear boundary pixels so antialiased line caps do not
+        // produce a dotted outline on straight edges.
+        for y in 0..=self.height {
+            let mut start=None;
+            for x in 0..=self.width {
+                let boundary=x<self.width && ((y>0 && filled(x,y-1)) != (y<self.height && filled(x,y)));
+                if boundary { start.get_or_insert(x); }
+                else if let Some(a)=start.take() { edges.push([point(a,y),point(x,y)]); }
+            }
+        }
+        for x in 0..=self.width {
+            let mut start=None;
+            for y in 0..=self.height {
+                let boundary=y<self.height && ((x>0 && filled(x-1,y)) != (x<self.width && filled(x,y)));
+                if boundary { start.get_or_insert(y); }
+                else if let Some(a)=start.take() { edges.push([point(x,a),point(x,y)]); }
+            }
+        }
+        edges
     }
 }

@@ -413,6 +413,9 @@ struct PartOut {
     // Mesh vertex colour (sRGB, squared per fragment) and alpha; (1, 1, 1, 1) without one.
     @location(12) vtint: vec4<f32>,
     @location(13) @interpolate(flat) tint: vec4<f32>,
+    @location(11) @interpolate(flat) oblique: u32,
+    // Mesh vertex colour (squared) and alpha; (1, 1, 1, 1) without one.
+    @location(12) vtint: vec4<f32>,
 };
 
 @group(0) @binding(7) var studs_tex: texture_2d<f32>;

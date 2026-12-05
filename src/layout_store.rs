@@ -277,6 +277,14 @@ impl Layout {
             ed.part_snap = d.part_snap;
             ed.align_dragged = d.align_dragged;
         }
+        if let Some(d) = self.dragger {
+            ed.physical_drag = d.physical;
+            ed.collisions = d.collisions;
+            ed.join_surfaces = d.join_surfaces;
+            ed.use_bounding_boxes = d.use_bounding_boxes;
+            ed.part_snap = d.part_snap;
+            ed.align_dragged = d.align_dragged;
+        }
     }
 
     /// Size, position and maximized state for the window about to open.
@@ -437,6 +445,14 @@ impl Saver {
             show_timestamp: Some(ed.output_view.show_timestamp),
             show_source: Some(ed.output_view.show_source),
             wrap_text: Some(ed.output_view.wrap_text),
+            dragger: Some(DraggerSettings {
+                physical: ed.physical_drag,
+                collisions: ed.collisions,
+                join_surfaces: ed.join_surfaces,
+                use_bounding_boxes: ed.use_bounding_boxes,
+                part_snap: ed.part_snap,
+                align_dragged: ed.align_dragged,
+            }),
             dragger: Some(DraggerSettings {
                 physical: ed.physical_drag,
                 collisions: ed.collisions,

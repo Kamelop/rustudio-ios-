@@ -2123,6 +2123,7 @@ pub struct Renderer {
     static_gen: u64,
     /// Smooth terrain (round 21): per-chunk triangle buffers, drawn with
     /// Studio's terrain shading, and their per-palette parameters.
+    terrain_shadow_back: wgpu::RenderPipeline,
     terrain_params_buf: wgpu::Buffer,
     terrain_bg: wgpu::BindGroup,
     terrain_chunks: HashMap<[i32; 3], TerrainChunk>,
@@ -2793,6 +2794,7 @@ impl Renderer {
             post_dof_near: false,
             ssao_layout,
             post_bloom_size: 24.0,
+            terrain_shadow_back,
             terrain_params_buf,
             terrain_bg,
             terrain_chunks: HashMap::new(),
@@ -4366,6 +4368,12 @@ impl Renderer {
                     encoder.copy_texture_to_texture(bloom.textures[0].as_image_copy(), texture.as_image_copy(), texture.size());
                 }
             }
+            drop(pass);
+            if i == 0 {
+                if let Some(texture) = &target.bloom_bright_capture {
+                    encoder.copy_texture_to_texture(target.bloom_textures[0].as_image_copy(), texture.as_image_copy(), texture.size());
+                }
+            }
         }
         for i in (1..levels).rev() {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -5592,6 +5600,7 @@ impl Renderer {
             ];
             for (label, pipe, bg, view, clear) in steps {
                 if label == "ssao apply" && (std::env::var_os("RUSTUDIO_TERRAIN_CAPTURE_NO_AO").is_some() || std::env::var_os("RUSTUDIO_TERRAIN_CAPTURE_ID").is_some()) { continue; }
+                if label == "ssao apply" && (std::env::var_os("RUSTUDIO_TERRAIN_CAPTURE_NO_AO").is_some() || std::env::var_os("RUSTUDIO_TERRAIN_CAPTURE_ID").is_some()) { continue; }
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some(label),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -5617,6 +5626,7 @@ impl Renderer {
         crate::gpu_timing::mark(&mut encoder, "gpu: ssao");
         if let Some(t) = &self.gpu_timer {
             t.mark(&mut encoder, 5);
+            if globals.dof[2] > 0.0 { for i in 0..11 { fullscreen("dof near", &self.near_pipelines[i], &target.near_bgs[i], &[&target.near_views[i]]); } }
         }
         // Terrain.Clouds over the sky (Studio composes them after SSAO).
         if let Some(c) = self.clouds.as_mut() {
@@ -5663,6 +5673,9 @@ impl Renderer {
                 let _ = device.poll(wgpu::PollType::wait_indefinitely());
             }
             self.after_submit(device);
+        }
+        if let Some(c) = self.clouds.as_mut() {
+            c.after_submit();
         }
         self.stats = stats;
         crate::runtime::domains::services::perf::end_frame(svc_t0.elapsed().as_secs_f64(), 0.0);
@@ -6293,6 +6306,7 @@ fn shader_source(settings: &crate::quality::RenderSettings) -> String {
         settings.lite & crate::quality::LITE_ALL,
         crate::mech::UPSCALE_SHARPNESS
     );
+    let grass = format!("const GRASS_RADIUS: f32 = {:?};\nconst GRASS_FADE_LEN: f32 = {:?};\nconst GRASS_NEAR_RADIUS: f32 = {:?};\nconst GRASS_NEAR_FADE_LEN: f32 = {:?};\n", crate::mech::GRASS_RADIUS, crate::mech::GRASS_FADE_LEN, crate::mech::GRASS_NEAR_RADIUS, crate::mech::GRASS_NEAR_FADE_LEN);
     let grass = format!("const GRASS_RADIUS: f32 = {:?};\nconst GRASS_FADE_LEN: f32 = {:?};\nconst GRASS_NEAR_RADIUS: f32 = {:?};\nconst GRASS_NEAR_FADE_LEN: f32 = {:?};\n", crate::mech::GRASS_RADIUS, crate::mech::GRASS_FADE_LEN, crate::mech::GRASS_NEAR_RADIUS, crate::mech::GRASS_NEAR_FADE_LEN);
     use crate::mech as m;
     let [a, b, c, d, e] = m::TONE_CURVE;

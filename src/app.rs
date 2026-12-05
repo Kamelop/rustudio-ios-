@@ -305,6 +305,8 @@ pub struct Editor {
     pub(crate) panel_cache: crate::panel_cache::Panels,
     /// The character builder window (Home / Avatar → Character).
     pub chars: crate::char_builder::CharBuilder,
+    /// The character builder window (Home / Avatar → Character).
+    pub chars: crate::char_builder::CharBuilder,
     /// Places stored on Roblox: File > Open from Roblox, Save to Roblox.
     pub cloud: crate::cloud_ui::CloudUi,
     pub(crate) account_destination: Option<crate::account_ui::Picker>,
@@ -331,6 +333,8 @@ pub struct Editor {
     pub mcp: crate::mcp::Mcp,
     /// File Sync: a project folder attached to the open place (src/file_sync).
     pub file_sync: crate::file_sync::FileSync,
+    /// Studio's scene environment probe (env_probe.rs).
+    pub env_probe: crate::env_probe::EnvProbe,
     /// The Terrain Editor's tools and settings.
     pub terrain_ed: crate::terrain_editor::TerrainEditor,
     /// The Toolbox panel's state (src/toolbox), kept while it is hidden.
@@ -595,6 +599,7 @@ impl RustudioApp {
             props: PropertiesState::default(),
             panel_cache: Default::default(),
             chars: Default::default(),
+            chars: Default::default(),
             cloud: crate::cloud_ui::CloudUi::new(),
             account_destination: None,
             open_script: Vec::new(),
@@ -609,6 +614,7 @@ impl RustudioApp {
             control: None,
             mcp: Default::default(),
             file_sync: Default::default(),
+            env_probe: Default::default(),
             terrain_ed: Default::default(),
             toolbox: Default::default(),
             asset_manager: Default::default(),
@@ -4139,4 +4145,44 @@ fn set_starter_gui_shown_in(doc: &mut Document, shown: bool) {
             None,
         );
     }
+}
+
+/// The whole pixels the 3D view covers in a screenshot of the window: its
+/// rectangle in points scaled by `ppp`, rounded inward, where an edge within
+/// a hundredth of a pixel of a whole one counts as on it. With fractional
+/// scaling (1.25) an edge at 143.2 points is pixel row 179 but comes out
+/// 178.99997 in f32: truncating took row 178, the editor's frame (shots were
+/// a pixel low), and plain inward rounding lost a row at the other edge.
+/// `(x0, y0, w, h)`, clipped to `size`.
+pub fn view_pixels(r: egui::Rect, ppp: f32, size: [usize; 2]) -> (usize, usize, usize, usize) {
+    const EPS: f32 = 0.01;
+    let start = |v: f32, n: usize| (((v * ppp) - EPS).ceil().max(0.0) as usize).min(n);
+    let end = |v: f32, n: usize| (((v * ppp) + EPS).floor().max(0.0) as usize).min(n);
+    let (x0, y0) = (start(r.min.x, size[0]), start(r.min.y, size[1]));
+    let (x1, y1) = (end(r.max.x, size[0]), end(r.max.y, size[1]));
+    (x0, y0, x1.saturating_sub(x0), y1.saturating_sub(y0))
+}
+
+/// RUSTUDIO_FRAME_GRID=HZ (tests only): a frame's time snapped to whole
+/// periods of a HZ display, the remainder carried, as a vsynced monitor
+/// hands frames out. Headless runs pace frames with a timer that drifts
+/// against the 240 Hz world clock; the drift changes on which tick a frame
+/// starts (and with it where the Humanoid's 2-tick solves fall) at random
+/// from run to run. Without the variable: `dt` as it is.
+fn frame_grid(dt: f32) -> f32 {
+    use std::sync::{Mutex, OnceLock};
+    static HZ: OnceLock<Option<f32>> = OnceLock::new();
+    static OWED: Mutex<f32> = Mutex::new(0.0);
+    let Some(hz) = *HZ.get_or_init(|| std::env::var("RUSTUDIO_FRAME_GRID").ok().and_then(|v| v.parse::<f32>().ok()).filter(|h| *h > 0.0))
+    else {
+        return dt;
+    };
+    let mut owed = OWED.lock().unwrap();
+    *owed += dt;
+    let n = (*owed * hz).round().max(1.0);
+    // (a frame shorter than a period still gets one: a headless pacer runs
+    // such frames to catch up, a display never does. No more than a quarter
+    // period of that is held against the frames that follow.)
+    *owed = (*owed - n / hz).max(-0.25 / hz);
+    n / hz
 }

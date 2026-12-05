@@ -3049,6 +3049,7 @@ impl Physics {
                 self.studio_constraints(doc, marks);
             }
         }
+        self.prune_ropes(doc);
         drop(jsc);
         // The world steps until it has caught up with the frame's time: a
         // tick that only part of the frame's time covers still runs now (the
