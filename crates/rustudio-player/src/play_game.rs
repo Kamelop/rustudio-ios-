@@ -2640,7 +2640,11 @@ impl Game {
 
         // Touch screens: the movement stick and the jump button
         // (src/touch_input.rs holds the keys they stand for).
-        if ctx.input(|i| i.has_touch_screen()) {
+        // UIKit touch events are delivered on iOS, but egui-winit does not
+        // consistently advertise has_touch_screen() for the native window.
+        // The fallback Play controls are still active there (touch_input.rs),
+        // so don't hide their painter behind that capability flag.
+        if cfg!(target_os = "ios") || ctx.input(|i| i.has_touch_screen()) {
             self.fingers.paint(&painter);
         }
 
