@@ -97,6 +97,9 @@ pub fn play_zones(rect: Rect) -> (Option<Rect>, Option<Rect>) {
 pub struct Zones {
     /// The 3D view's panel (`Rect::NOTHING` when it isn't on screen).
     pub viewport: Rect,
+    /// The egui layer that owns the 3D view. Other Background layers can be
+    /// docked panels; they must keep their touches even when they overlap it.
+    pub viewport_layer: Option<egui::LayerId>,
     /// Play, with the game taking the input (the stick and jump show).
     pub playing: bool,
     /// The game takes the fingers that land on the view (the module doc):
@@ -117,7 +120,7 @@ pub struct Zones {
 
 impl Default for Zones {
     fn default() -> Self {
-        Self { viewport: Rect::NOTHING, playing: false, game: false, ui: Vec::new(), stick: None, jump: None, handle_hover: false, frame: 0 }
+        Self { viewport: Rect::NOTHING, viewport_layer: None, playing: false, game: false, ui: Vec::new(), stick: None, jump: None, handle_hover: false, frame: 0 }
     }
 }
 
@@ -269,7 +272,12 @@ impl Touch {
     fn on_view(&self, ctx: &egui::Context, pos: Pos2, frame_no: u64) -> bool {
         self.zones_fresh(frame_no)
             && self.zones.viewport.contains(pos)
-            && ctx.layer_id_at(pos).is_none_or(|l| l.order == egui::Order::Background)
+            && ctx.layer_id_at(pos).is_none_or(|layer| {
+                self.zones.viewport_layer.map_or(
+                    layer.order == egui::Order::Background,
+                    |viewport_layer| layer == viewport_layer,
+                )
+            })
     }
 
     /// Rewrites the frame's raw input (see the module doc). `frame_no` is
@@ -1148,6 +1156,33 @@ mod tests {
         let out = run(&mut t, &ctx, vec![touch(1, TouchPhase::End, Pos2::new(400.0, 380.0))]);
         assert_eq!(buttons(&out), vec![(PointerButton::Primary, true), (PointerButton::Primary, false)], "{out:?}");
         assert!(t.take_game_events().is_empty());
+    }
+
+    #[test]
+    fn a_background_panel_layer_over_the_view_stays_the_editors() {
+        let ctx = egui::Context::default();
+        let panel_id = egui::Id::new("touch_test_panel");
+        egui::Area::new(panel_id)
+            .order(egui::Order::Background)
+            .fixed_pos(Pos2::ZERO)
+            .show(&ctx, |ui| {
+                ui.allocate_exact_size(Vec2::new(200.0, 200.0), egui::Sense::hover());
+            });
+        let mut t = Touch::default();
+        t.zones = Zones {
+            viewport: Rect::from_min_max(Pos2::ZERO, Pos2::new(500.0, 500.0)),
+            viewport_layer: Some(egui::LayerId::new(
+                egui::Order::Background,
+                egui::Id::new("touch_test_viewport"),
+            )),
+            playing: true,
+            game: true,
+            frame: 1,
+            ..Default::default()
+        };
+        let out = run(&mut t, &ctx, vec![touch(1, TouchPhase::Start, Pos2::new(40.0, 40.0))]);
+        assert!(!out.is_empty(), "the panel touch should remain with egui");
+        assert!(t.take_game_events().is_empty(), "the panel touch must not reach the game");
     }
 
     #[test]
