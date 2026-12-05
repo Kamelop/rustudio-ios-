@@ -437,7 +437,12 @@ impl Editor {
         if h.tool != Tool::Scale {
             if let (Some((_, old, _)), Some((_, new, _))) = (drag.parts.first(), updates.first()) {
                 let rot = new.rot * old.rot.transpose();
-                crate::part_drag::apply_model_pivots(&mut self.game.doc, &drag.pivots, Xform { pos: new.pos - rot * old.pos, rot });
+                // Rebuild positions in this crate's glam version: the iOS dependency graph
+                // also contains glam from egui/wgpu-facing crates.
+                let old_pos = Vec3::new(old.pos.x, old.pos.y, old.pos.z);
+                let new_pos = Vec3::new(new.pos.x, new.pos.y, new.pos.z);
+                let rotated_old = rot.x_axis * old_pos.x + rot.y_axis * old_pos.y + rot.z_axis * old_pos.z;
+                crate::part_drag::apply_model_pivots(&mut self.game.doc, &drag.pivots, Xform { pos: new_pos - rotated_old, rot });
             }
         }
         for (r, xf, size) in updates {
@@ -1392,7 +1397,7 @@ impl Editor {
             // A skinned mesh: its deformed triangles (Studio's selection
             // box and Highlight trace the drawn shape). Only a mesh with a
             // parsed skinning base can have them (posed_triangles).
-            let posed = sp.mesh_asset.as_ref().filter(|_| *skinned).and_then(|a| rustudio_render::skin::posed_triangles(&self.game.doc, *r, &a.id));
+            let posed = sp.mesh_asset.as_ref().filter(|_| *skinned).and_then(|a| rustudio_render::skin::posed_triangles(&self.game.doc, *r, &a.id)).map(|triangles| triangles.into_iter().map(|tri| tri.map(|p| Vec3::new(p.x, p.y, p.z))).collect::<Vec<_>>());
             let (bounds, tris) = match posed {
                 Some(v) => (triangle_bounds(&v), std::sync::Arc::new(IndexedTris::unshared(&v))),
                 None => {
