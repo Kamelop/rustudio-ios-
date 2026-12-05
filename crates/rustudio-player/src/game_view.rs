@@ -135,9 +135,9 @@ impl Game {
         if std::env::var_os("RUSTUDIO_CURSOR_LOG").is_some() {
             eprintln!("[cursor] {label} {cmd:?}");
         }
-        // Android has no cursor: winit answers every grab / move with
-        // NotSupported (and egui-winit logs each), so the commands stay here;
-        // the grab's state above still tells the game the mouse is locked.
+        // Native mobile windows have no usable desktop cursor: winit may answer
+        // grab / move commands with NotSupported. Keep the logical mouse-lock
+        // state for scripts, but do not send desktop cursor commands.
         #[cfg(any(target_os = "android", target_os = "ios"))]
         {
             let _ = ctx;
