@@ -785,7 +785,10 @@ impl Editor {
             // (its own thumbstick and jump button, its GUIs' touch events:
             // play_game.rs "Fingers in Play"); the in-game menu is egui's.
             let menu_open = self.game.play.as_ref().is_some_and(|s| s.game.menu_open);
-            let game = driving && !menu_open && rustudio_engine::touch_input::game_touch();
+            let game = driving
+                && !menu_open
+                && !cfg!(target_os = "ios")
+                && rustudio_engine::touch_input::game_touch();
             // The open menu covers the view: no stick or jump button under
             // it, and its fingers are the chrome's (a finger that moves
             // scrolls its page, as a ScrollingFrame; a tap clicks), not the
