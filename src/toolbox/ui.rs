@@ -1558,7 +1558,7 @@ impl Editor {
         let sheet = Rect::from_min_max(full.min + Vec2::new(12.0, 6.0), full.max - Vec2::new(10.0, 10.0));
         let mut close = false;
         let mut f = self.toolbox.st.filters.clone();
-        let kind = self.toolbox.current_cat().and_then(|c| categories::find(&c)).map(|c| c.kind).unwrap_or(Kind::Model);
+        let kind = self.toolbox.current_cat().and_then(|c: String| categories::find(c.as_str())).map(|c| c.kind).unwrap_or(Kind::Model);
         egui::Area::new(ui.id().with("tbsheet")).order(egui::Order::Foreground).fixed_pos(full.min).show(ui.ctx(), |ui| {
             ui.set_style(ui.ctx().style_of(egui::Theme::Dark));
             ui.visuals_mut().override_text_color = Some(theme::TEXT);
