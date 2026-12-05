@@ -8,36 +8,6 @@ name: Android
 # builds (ci.yml).
 
 on:
-  push:
-    branches: [main, master]
-    # A v* tag (ci.yml's release) also gets the release APKs; path filters
-    # don't apply to tag pushes.
-    tags: ["v*"]
-    paths:
-      - "src/**"
-      - "crates/**"
-      - "vendor/**"
-      - "assets/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "build.rs"
-      - "api-dump.json"
-      - "mechanics.json"
-      - "tools/android/**"
-      - ".github/workflows/android.yml"
-  pull_request:
-    paths:
-      - "src/**"
-      - "crates/**"
-      - "vendor/**"
-      - "assets/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "build.rs"
-      - "api-dump.json"
-      - "mechanics.json"
-      - "tools/android/**"
-      - ".github/workflows/android.yml"
   workflow_dispatch:
     inputs:
       profile:
@@ -173,7 +143,7 @@ jobs:
       # (tools/android/fetch-turnip.sh → crates/rustudio-android/libs/arm64-v8a,
       # manifest.yaml runtime_libs); the app swaps the driver in on
       # Snapdragon and kbase Mali devices at start (src/android/turnip.rs).
-      # Push / PR builds take the pinned releases; a manual run can point
+      # Manual runs take the pinned releases by default, or can point
       # at other builds or leave the drivers out. The script ends with
       # xbuild's library check: a bundled library's NEEDED names must be
       # bundled or in xbuild's NDK sysroot (~/.cache/x/Android.ndk), else

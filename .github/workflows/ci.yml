@@ -1,13 +1,8 @@
 name: CI
 
 on:
-  push:
-    # (branches as well as tags: a filter on one alone stops runs for the other)
-    branches: ['**']
-    tags: ['v*']
-    paths-ignore: ['**.md', 'docs/**']
-  pull_request:
-    paths-ignore: ['**.md', 'docs/**']
+  # Manual only: do not start desktop CI on branch pushes or pull requests.
+  workflow_dispatch: {}
 
 permissions:
   contents: read

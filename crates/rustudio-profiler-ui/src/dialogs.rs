@@ -1,13 +1,12 @@
 //! Open / Export file dialogs, awaited on a worker thread so the window
-//! keeps drawing (and recording) while one is open. Android has no rfd
-//! backend: Export writes into the app's data folder
-//! (`Android/data/<app>/files/profiles/`, `adb pull`), named in the log,
-//! and Open is not offered (the window reads the captures it records).
+//! keeps drawing (and recording) while one is open. Mobile platforms do not
+//! compile rfd: Android exports into its app data folder; iOS keeps these
+//! profiler dialogs disabled because the editor owns the document picker.
 
 use std::path::PathBuf;
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", target_os = "ios"))]
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 pub enum Done {
@@ -15,7 +14,7 @@ pub enum Done {
     Save { path: PathBuf, selection: bool },
 }
 
-#[cfg_attr(target_os = "android", allow(dead_code))]
+#[cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
 enum Want {
     Open,
     Save { selection: bool },
@@ -27,7 +26,7 @@ pub struct Dialogs {
 }
 
 impl Dialogs {
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pub fn open(&mut self) {
         let d = rfd::AsyncFileDialog::new()
             .set_title("Open a profiler capture")
@@ -43,7 +42,13 @@ impl Dialogs {
         log::warn!("profiler: Open needs a file dialog; push a capture with adb and open it from the command line instead");
     }
 
-    #[cfg(not(target_os = "android"))]
+    /// iOS: the profiler window does not own the editor's document picker.
+    #[cfg(target_os = "ios")]
+    pub fn open(&mut self) {
+        log::warn!("profiler: opening captures from the profiler window is unavailable on iOS");
+    }
+
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     pub fn save(&mut self, chrome: bool, selection: bool) {
         let (name, filter, ext) = export_name(chrome);
         let d = rfd::AsyncFileDialog::new().set_title("Export the capture").set_file_name(name).add_filter(filter, &[ext]);
@@ -70,7 +75,13 @@ impl Dialogs {
         self.pending = Some((Want::Save { selection }, rx));
     }
 
-    #[cfg(not(target_os = "android"))]
+    /// iOS: avoid linking rfd, which has no iOS backend.
+    #[cfg(target_os = "ios")]
+    pub fn save(&mut self, _chrome: bool, _selection: bool) {
+        log::warn!("profiler: exporting captures from the profiler window is unavailable on iOS");
+    }
+
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     fn start(&mut self, want: Want, fut: std::pin::Pin<Box<dyn std::future::Future<Output = Option<rfd::FileHandle>> + Send>>) {
         if self.pending.is_some() {
             return;
