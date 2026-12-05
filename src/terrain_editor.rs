@@ -546,7 +546,7 @@ impl Editor {
         let opts = gen::Options { biomes, blending: te.blending, caves: te.caves, biome_size: te.biome_size, seed: te.seed };
         // The grid's bytes as they are now; decoded on the worker.
         let bytes: Vec<u8> = match self.game.doc.dom.get_by_ref(terrain).and_then(|i| i.properties.get(&ustr("SmoothGrid"))) {
-            Some(Variant::BinaryString(s)) => AsRef::<[u8]>::as_ref(s).to_vec(),
+            Some(Variant::BinaryString(s)) => AsRef::<[u8]>::as_ref(&s).to_vec(),
             _ => Vec::new(),
         };
         let done = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
@@ -672,7 +672,7 @@ impl Editor {
             return false;
         }
         let allowed = self.terrain_editing_allowed();
-        let tool = match self.terrain_ed.tool {
+        let tool: Tool = match self.terrain_ed.tool {
             Some(t) if allowed => t,
             _ => {
                 self.terrain_ed.hover = None;
