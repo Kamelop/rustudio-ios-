@@ -40,7 +40,6 @@ pub fn before_frame(raw: &mut egui::RawInput) {
                 egui::Event::Touch { pos, .. }
                 | egui::Event::PointerMoved(pos)
                 | egui::Event::PointerButton { pos, .. } => *pos -= offset,
-                egui::Event::MouseMoved(delta) => *delta -= offset,
                 _ => {}
             }
         }
