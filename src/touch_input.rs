@@ -369,7 +369,11 @@ impl Touch {
                     self.push_game(GameTouch { id, phase, pos });
                     return true;
                 }
-                if fresh && self.zones.playing {
+                // HUD widgets take priority over the fallback controls.
+                // In particular, the bottom chat input can overlap the
+                // dynamic stick's broad activation zone on a phone.
+                let over_ui = self.zones.ui.iter().any(|r| r.contains(pos));
+                if fresh && self.zones.playing && !over_ui {
                     if self.stick.is_none() && self.zones.stick.is_some_and(|z| z.contains(pos)) {
                         self.stick = Some(Stick { id, center: pos, pos, since: now, moved: false });
                         return true;
@@ -1036,6 +1040,21 @@ mod tests {
         assert!(out.iter().any(|e| matches!(e, Event::Key { key: Key::W, pressed: false, .. })), "{out:?}");
         assert!(out.iter().any(|e| matches!(e, Event::Key { key: Key::Space, pressed: false, .. })), "{out:?}");
         assert!(t.held.is_empty());
+    }
+
+    #[test]
+    fn hud_widgets_take_priority_over_fallback_touch_controls() {
+        let ctx = egui::Context::default();
+        let mut t = Touch::default();
+        t.zones = play_zones_for_tests();
+        // A chat input overlapping the left movement activation area must
+        // remain tappable instead of being interpreted as joystick movement.
+        let chat = Rect::from_min_max(Pos2::new(10.0, 340.0), Pos2::new(280.0, 390.0));
+        t.zones.ui.push(chat);
+        let at = chat.center();
+        let out = run(&mut t, &ctx, vec![touch(1, TouchPhase::Start, at)]);
+        assert!(t.stick.is_none(), "{out:?}");
+        assert!(!out.iter().any(|e| matches!(e, Event::Key { .. })), "{out:?}");
     }
 
     fn play_zones_for_tests() -> Zones {
