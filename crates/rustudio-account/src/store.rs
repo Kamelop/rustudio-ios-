@@ -60,6 +60,56 @@ mod keyring {
     }
 }
 
+/// iOS: use Apple's Protected Data keychain. The keyring v4 v1 facade
+/// intentionally does not initialize stores on iOS, so use keyring-core
+/// directly and install the platform store before creating entries.
+#[cfg(target_os = "ios")]
+mod keyring {
+    pub use keyring_core::Error;
+
+    pub struct Entry(keyring_core::Entry);
+
+    fn init() -> keyring_core::Result<()> {
+        static STORE: std::sync::OnceLock<std::result::Result<(), String>> = std::sync::OnceLock::new();
+        let r = STORE.get_or_init(|| {
+            apple_native_keyring_store::protected::Store::new()
+                .map(|store| keyring_core::set_default_store(store))
+                .map_err(|e| e.to_string())
+        });
+        match r {
+            Ok(()) => Ok(()),
+            Err(e) => Err(Error::Invalid("iOS protected keychain".to_string(), e.clone())),
+        }
+    }
+
+    impl Entry {
+        pub fn new(service: &str, user: &str) -> keyring_core::Result<Self> {
+            init()?;
+            keyring_core::Entry::new(service, user).map(Self)
+        }
+
+        pub fn get_secret(&self) -> keyring_core::Result<Vec<u8>> {
+            self.0.get_secret()
+        }
+
+        pub fn set_secret(&self, secret: &[u8]) -> keyring_core::Result<()> {
+            self.0.set_secret(secret)
+        }
+
+        pub fn get_password(&self) -> keyring_core::Result<String> {
+            self.0.get_password()
+        }
+
+        pub fn set_password(&self, password: &str) -> keyring_core::Result<()> {
+            self.0.set_password(password)
+        }
+
+        pub fn delete_credential(&self) -> keyring_core::Result<()> {
+            self.0.delete_credential()
+        }
+    }
+}
+
 const SERVICE: &str = "rustudio";
 const API_KEY_USER: &str = "roblox-open-cloud-api-key";
 /// Left behind by OAuth sign-in before the cookie session; removed on sight.
