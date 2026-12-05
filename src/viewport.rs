@@ -461,7 +461,7 @@ impl Editor {
             let props = &self.game.doc.dom.get_by_ref(*r)?.properties;
             let Variant::CFrame(cf) = props.get(&ustr("CFrame"))? else { return None };
             let Variant::Vector3(size) = props.get(&ustr("Size"))? else { return None };
-            Some((*r, Xform::from_cframe(cf), rustudio_core::math::v3(*size)))
+            Some((*r, Xform::from_cframe(&cf), rustudio_core::math::v3(size)))
         }).collect());
     }
 
