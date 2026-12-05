@@ -1,6 +1,7 @@
 //! Per-user folders. Linux (and the other XDG Unixes) keeps the layout
 //! rustudio has always used (`~/.local/share`, `~/.config`, `~/.local/state`,
-//! `~/.cache`); Windows and macOS use their own folders through `dirs` (on
+//! `~/.cache`); iOS uses its app sandbox (`Library/Application Support` and
+//! `Library/Caches`); Windows and macOS use their own folders through `dirs` (on
 //! Windows `%LOCALAPPDATA%` for data, state and cache, `%APPDATA%` for
 //! config; on macOS `~/Library/Application Support` for data, config and
 //! state, `~/Library/Caches` for caches), the same config folder
@@ -22,7 +23,7 @@ pub fn home() -> PathBuf {
 }
 
 /// Linux and the other XDG Unixes (not macOS, not Android).
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
 fn xdg(var: &str, fallback: &str) -> PathBuf {
     std::env::var_os(var)
         .filter(|v| !v.is_empty())
@@ -163,7 +164,10 @@ mod tests {
             assert_eq!(cache(), lib.join("Caches"));
         } else if cfg!(target_os = "ios") {
             assert_eq!(data(), home().join("Library/Application Support"));
+            assert_eq!(config(), home().join("Library/Application Support"));
+            assert_eq!(state(), home().join("Library/Application Support"));
             assert_eq!(cache(), home().join("Library/Caches"));
+            assert_eq!(pictures(), home().join("Documents"));
         } else if cfg!(all(unix, not(any(target_os = "macos", target_os = "android")))) {
             assert_eq!(data(), home().join(".local/share"));
         }
