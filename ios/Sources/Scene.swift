@@ -104,7 +104,7 @@ public func rustudio_ios_get_content_view_origin(
             y.pointee = 0
             return
         }
-        let origin = view.convert(.zero, to: window)
+        let origin = view.convert(CGPoint.zero, to: window)
         x.pointee = Float(origin.x)
         y.pointee = Float(origin.y)
     }
