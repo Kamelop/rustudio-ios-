@@ -221,6 +221,8 @@ thread_local! {
     /// (rfd has no backend there, file_dialog.rs).
     #[cfg(target_os = "android")]
     static FILE_PICKS: RefCell<Vec<(u64, crate::android::storage::Picker, Option<ObjJob>)>> = const { RefCell::new(Vec::new()) };
+    #[cfg(target_os = "ios")]
+    static FILE_PICKS: RefCell<Vec<(u64, crate::ios::storage::Picker, Option<ObjJob>)>> = const { RefCell::new(Vec::new()) };
 }
 
 struct AssetConfig {
@@ -416,6 +418,30 @@ pub fn ui(ctx: &egui::Context, doc: &rustudio_core::doc::Document) {
         // (Answered by the harness meanwhile: the picker goes.)
         picks.retain(|x| with(|s| s.open.iter().any(|o| o.id == x.0)));
     });
+
+    #[cfg(target_os = "ios")]
+    FILE_PICKS.with(|p| {
+        let mut picks = p.borrow_mut();
+        let mut i = 0;
+        while i < picks.len() {
+            let Some(result) = picks[i].1.show(ctx) else {
+                i += 1;
+                continue;
+            };
+            let (id, _, job) = picks.remove(i);
+            if let (Some(ObjJob(text)), Some(path)) = (&job, result.as_ref().and_then(|paths| paths.first())) {
+                if let Err(error) = std::fs::write(path, text) {
+                    log::warn!("profiler/plugin export could not write {}: {error}", path.display());
+                }
+            }
+            answer(id, match result {
+                Some(paths) if !paths.is_empty() => Answer::Paths(paths),
+                _ => Answer::Cancel,
+            });
+        }
+        // (Answered by the harness meanwhile: the picker goes.)
+        picks.retain(|x| with(|s| s.open.iter().any(|o| o.id == x.0)));
+    });
     asset_config_ui(ctx, doc);
     PICKERS.with(|p| {
         let mut done = Vec::new();
@@ -459,7 +485,7 @@ enum Pick {
 struct ObjJob(String);
 
 /// Opens the dialog `d` describes: rfd's, awaited on a worker thread.
-#[cfg(not(target_os = "android"))]
+#[cfg(all(not(target_os = "android"), not(target_os = "ios")))]
 fn spawn(ctx: &egui::Context, id: u64, d: crate::file_dialog::Request, pick: Pick, job: Option<ObjJob>) {
     let d = d.into_rfd();
     type Fut = std::pin::Pin<Box<dyn std::future::Future<Output = Vec<PathBuf>> + Send>>;
@@ -492,6 +518,20 @@ fn spawn(ctx: &egui::Context, id: u64, d: crate::file_dialog::Request, pick: Pic
         Pick::Save => Kind::SaveFile,
     };
     FILE_PICKS.with(|p| p.borrow_mut().push((id, crate::android::storage::Picker::new(d, kind), job)));
+    ctx.request_repaint();
+}
+
+#[cfg(target_os = "ios")]
+fn spawn(ctx: &egui::Context, id: u64, d: crate::file_dialog::Request, pick: Pick, job: Option<ObjJob>) {
+    use crate::file_dialog::Kind;
+    let kind = match pick {
+        Pick::File | Pick::Files => Kind::PickFile,
+        Pick::Save => Kind::SaveFile,
+    };
+    let multi = matches!(pick, Pick::Files);
+    FILE_PICKS.with(|p| {
+        p.borrow_mut().push((id, crate::ios::storage::Picker::new(d, kind, multi), job))
+    });
     ctx.request_repaint();
 }
 

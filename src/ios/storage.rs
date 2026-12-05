@@ -69,7 +69,7 @@ impl Picker {
                             let response = ui.selectable_label(selected, label);
                             if response.clicked() {
                                 if is_dir && self.kind != Kind::PickFolder {
-                                    self.current = path;
+                                    self.current = path.clone();
                                     self.selected.clear();
                                 } else {
                                     if self.multi {
@@ -87,7 +87,7 @@ impl Picker {
                             // In folder mode, a single tap selects a folder
                             // and a double tap enters it, matching Files.
                             if is_dir && self.kind == Kind::PickFolder && response.double_clicked() {
-                                self.current = path;
+                                self.current = path.clone();
                                 self.selected.clear();
                             }
                         }
