@@ -390,7 +390,7 @@ impl Editor {
             let Some(a) = a else { return };
             let Ok(urls) = a.icon_urls(&ids) else { return };
             for (id, url) in urls {
-                let Ok(bytes) = a.image(&url) else { continue };
+                let bytes: Vec<u8> = match a.image(&url) { Ok(bytes) => bytes, Err(_) => continue };
                 let Ok(img) = image::load_from_memory(&bytes) else { continue };
                 let img = img.thumbnail(150, 150).to_rgba8();
                 let size = [img.width() as usize, img.height() as usize];
@@ -1524,7 +1524,7 @@ impl Editor {
 
     fn experience_grid(&mut self, ui: &mut egui::Ui, key: &str, src: ExperienceSource, empty: &str, todo: &mut Vec<Do>) {
         let list: Listing = self.start.lists.get(&src).and_then(|p| p.list.clone());
-        let exps = match &list {
+        let exps: &Vec<Experience> = match &list {
             None => {
                 self.start_signed_out_or_loading(ui, todo);
                 return;
