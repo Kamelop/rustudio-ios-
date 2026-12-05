@@ -22,6 +22,29 @@ pub fn before_frame(raw: &mut egui::RawInput) {
         bottom,
         right,
     }));
+
+    // winit 0.30 reports iOS touch positions in UIWindow coordinates
+    // (UITouch::locationInView(nil)). egui's surface coordinates are local
+    // to the WinitView. They normally share an origin, but can diverge when
+    // the UIWindow is adopted into a UIScene or after orientation/layout
+    // changes. Convert every positional input event to the content view's
+    // coordinate space before either egui or the editor touch layer reads it.
+    let (mut origin_x, mut origin_y) = (0.0, 0.0);
+    unsafe {
+        rustudio_ios_get_content_view_origin(&mut origin_x, &mut origin_y);
+    }
+    if origin_x != 0.0 || origin_y != 0.0 {
+        let offset = egui::vec2(origin_x, origin_y);
+        for event in &mut raw.events {
+            match event {
+                egui::Event::Touch { pos, .. }
+                | egui::Event::PointerMoved(pos)
+                | egui::Event::PointerButton { pos, .. } => *pos -= offset,
+                egui::Event::MouseMoved(delta) => *delta -= offset,
+                _ => {}
+            }
+        }
+    }
 }
 
 /// Constrain the editor UI to the safe content rectangle, leaving the status
