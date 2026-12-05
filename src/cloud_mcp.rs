@@ -166,7 +166,7 @@ impl crate::app::Editor {
         let conflict = live.drafts.conflict(id);
         let text = live.drafts.commit_text(id, conflict || replace)?;
         let inst = self.game.doc.dom.get_by_ref(reference).ok_or("The script was removed")?;
-        let guid = inst.properties.get(&"ScriptGuid".into()).and_then(|v| if let rbx_types::Variant::String(g) = v { Some(g.to_string()) } else { None });
+        let guid: Option<String> = inst.properties.get(&"ScriptGuid".into()).and_then(|v| if let rbx_types::Variant::String(g) = v { Some(g.as_str().to_owned()) } else { None });
         let class = inst.class.to_string();
         if let (Some(service), Some(guid)) = (live.script_service, guid) {
             if !live.script_configuration_sent {
