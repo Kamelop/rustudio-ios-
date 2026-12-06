@@ -17,10 +17,9 @@ targets:
     platform: iOS
     sources:
       - path: Sources
-    resources:
-      # Keep the pinned API dump inside the Xcode project so XcodeGen copies
-      # it into the .app bundle for runtime script-security checks.
+      # XcodeGen adds this file to the Copy Bundle Resources build phase.
       - path: Resources/api-dump.json
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kamelop.rustudio
