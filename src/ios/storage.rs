@@ -22,9 +22,16 @@ pub struct Picker {
 impl Picker {
     pub fn new(request: Request, kind: Kind, multi: bool) -> Self {
         let root = documents_dir();
+        // The Documents directory is what iOS exposes as this app's folder
+        // under Files > On My iPad when file sharing is enabled. Create it
+        // before the picker tries to enumerate it; don't silently fall back
+        // to a temporary directory if the directory cannot be created.
+        let error = std::fs::create_dir_all(&root)
+            .err()
+            .map(|e| format!("Cannot create the Rustudio Documents folder: {e}"));
         let current = request.directory.clone().filter(|p| p.is_dir()).unwrap_or_else(|| root.clone());
         let file_name = request.file_name.clone().unwrap_or_default();
-        Self { request, kind, current, selected: Vec::new(), multi, file_name, error: None }
+        Self { request, kind, current, selected: Vec::new(), multi, file_name, error }
     }
 
     /// Draws the picker and returns Some(None) on cancellation or Some(Some(paths))
