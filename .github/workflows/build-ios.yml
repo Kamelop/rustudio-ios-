@@ -95,6 +95,7 @@ jobs:
           test -f ios/Sources/Scene.swift
           test -f ios/build_rust.sh
           test -f api-dump.json
+          test -s ios/Resources/api-dump.json
           cd ios
           xcodegen generate --spec project.yml
           test -d Rustudio.xcodeproj
@@ -333,6 +334,34 @@ jobs:
           unzip -t "$IPA_PATH"
           unzip -Z1 "$IPA_PATH" | grep -Eq '^Payload/[^/]+\.app/Info\.plist$'
           echo "Signed IPA archive validated."
+
+      - name: Verify packaged Studio API dump
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "\${{ inputs.signing }}" == "signed" ]]; then
+            IPA_PATH="build/artifacts/Rustudio-signed.ipa"
+          else
+            IPA_PATH="build/artifacts/Rustudio-unsigned.ipa"
+          fi
+          python3 - "$IPA_PATH" <<'PY'
+          import hashlib, pathlib, re, sys, zipfile
+          ipa = pathlib.Path(sys.argv[1])
+          target = pathlib.Path("crates/rustudio-account/src/studio_target.rs").read_text()
+          match = re.search(r'pub const API_DUMP: &str = "([0-9a-f]{64})";', target)
+          if not match:
+              raise SystemExit("Could not read the pinned API dump SHA-256")
+          expected = match.group(1)
+          with zipfile.ZipFile(ipa) as archive:
+              paths = [name for name in archive.namelist()
+                       if re.fullmatch(r"Payload/[^/]+\.app/api-dump\.json", name)]
+              if len(paths) != 1:
+                  raise SystemExit(f"Expected one bundled api-dump.json in the IPA; found {paths}")
+              actual = hashlib.sha256(archive.read(paths[0]).replace(b"\r", b"")).hexdigest()
+          if actual != expected:
+              raise SystemExit(f"Bundled api-dump.json SHA-256 mismatch: {actual}; expected {expected}")
+          print(f"Verified bundled api-dump.json: {actual}")
+          PY
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4

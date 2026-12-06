@@ -18,9 +18,9 @@ targets:
     sources:
       - path: Sources
     resources:
-      # rustudio-core::paths::resource("api-dump.json") resolves this from
-      # the app bundle beside the executable on iOS.
-      - path: ../api-dump.json
+      # Keep the pinned API dump inside the Xcode project so XcodeGen copies
+      # it into the .app bundle for runtime script-security checks.
+      - path: Resources/api-dump.json
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.kamelop.rustudio

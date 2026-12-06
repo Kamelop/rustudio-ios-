@@ -789,12 +789,10 @@ impl Editor {
             // jump, camera and ScreenGui input on iOS as well as Android.
             // on_view checks the exact viewport layer, so docked Studio panels
             // that share Background order still retain their own touches.
-            let game = driving
-                && !menu_open
-                // iOS uses Rustudio's fallback joystick/jump overlay until
-                // native PlayerModule touch controls are confirmed available.
-                && !cfg!(target_os = "ios")
-                && rustudio_engine::touch_input::game_touch();
+            // Native touch identity lets Roblox's PlayerModule own the
+            // movement stick, jump button, camera and ScreenGui touch input.
+            // The iOS app bundles the pinned API dump so CoreScripts can load.
+            let game = driving && !menu_open && rustudio_engine::touch_input::game_touch();
             // The open menu covers the view: no stick or jump button under
             // it, and its fingers are the chrome's (a finger that moves
             // scrolls its page, as a ScrollingFrame; a tap clicks), not the
