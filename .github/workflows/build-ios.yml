@@ -339,7 +339,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "\${{ inputs.signing }}" == "signed" ]]; then
+          if [[ "${{ inputs.signing }}" == "signed" ]]; then
             IPA_PATH="build/artifacts/Rustudio-signed.ipa"
           else
             IPA_PATH="build/artifacts/Rustudio-unsigned.ipa"
