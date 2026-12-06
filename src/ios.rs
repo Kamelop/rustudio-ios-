@@ -44,8 +44,12 @@ pub extern "C" fn rustudio_ios_main() {
     let documents = home.join("Documents");
     let library = home.join("Library");
     let caches = library.join("Caches");
-    let _ = std::fs::create_dir_all(&documents);
-    let _ = std::fs::create_dir_all(&caches);
+    if let Err(error) = std::fs::create_dir_all(&documents) {
+        log::error!("could not create the iOS Documents directory at {}: {error}", documents.display());
+    }
+    if let Err(error) = std::fs::create_dir_all(&caches) {
+        log::error!("could not create the iOS cache directory at {}: {error}", caches.display());
+    }
     unsafe {
         std::env::set_var("HOME", &home);
         std::env::set_var("TMPDIR", &caches);
