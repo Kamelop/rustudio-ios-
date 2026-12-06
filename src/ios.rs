@@ -7,6 +7,7 @@
 //! Metal.
 pub mod storage;
 pub mod safe_area;
+pub mod clipboard;
 
 unsafe extern "C" {
     fn platform_register_scene_delegate();
