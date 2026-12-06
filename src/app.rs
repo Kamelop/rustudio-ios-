@@ -2607,6 +2607,8 @@ impl eframe::App for RustudioApp {
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         #[cfg(target_os = "ios")]
         crate::ios::safe_area::before_frame(raw);
+        #[cfg(target_os = "ios")]
+        crate::ios::clipboard::before_frame(raw);
         // The same editor touch layer is used on iOS and Android. The
         // Start Page stays plain egui; the editor and Play view get the
         // mobile scroll, drag, camera, and game-touch handling.
@@ -3482,6 +3484,8 @@ impl RustudioApp {
             crate::android::clipboard::after_frame(&ctx);
             self.text_menu.end_frame(&ctx);
         }
+        #[cfg(target_os = "ios")]
+        crate::ios::clipboard::after_frame(&ctx);
         self.watchdog.complete();
     }
 
@@ -3544,6 +3548,8 @@ impl RustudioApp {
         ed.cloud_windows(ctx);
         self.watchdog.stage("3D view", "harness and screenshot readback");
         self.finish_frame(ctx, frame_start, dt);
+        #[cfg(target_os = "ios")]
+        crate::ios::clipboard::after_frame(ctx);
         // The soft keyboard over a game's TextBox (the chat), as in `frame`.
         #[cfg(target_os = "android")]
         {
